@@ -106,3 +106,28 @@ func assertDriftTags(t *testing.T, tests []driftTag) {
 		})
 	}
 }
+
+// The Dictionary tags ported from GKO: an empty properties map, encrypted map or description is the same as an absent
+// one, and a masked remote secret equals the manifest value.
+func TestDriftTags_Dictionary(t *testing.T) {
+	tests := []struct {
+		value any
+		field string
+		want  string
+	}{
+		{ManualDictionary{}, "Properties", "empty-is-nil"},
+		{ManualDictionary{}, "EncryptedProperties", "empty-is-nil"},
+		{EncryptableValue{}, "Value", "masked"},
+		{Dictionary{}, "Description", "empty-is-nil"},
+	}
+	for _, tt := range tests {
+		typ := reflect.TypeOf(tt.value)
+		t.Run(typ.Name()+"."+tt.field, func(t *testing.T) {
+			f, ok := typ.FieldByName(tt.field)
+			if !ok {
+				t.Fatalf("%s has no field %s", typ.Name(), tt.field)
+			}
+			assert.Equal(t, tt.want, f.Tag.Get("drift"))
+		})
+	}
+}

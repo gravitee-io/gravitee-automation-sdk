@@ -228,10 +228,21 @@ actions:
     update:
       x-oapi-codegen-extra-tags:
         drift: empty-is-nil
-  - target: $.components.schemas['ManualDictionarySpec','DynamicDictionarySpec'].properties.encryptedProperties
+  # Ported from GKO `internal/apim/model/dictionary.go` at `1eeb1ef5`: an empty map and an absent one mean the same,
+  # and a masked remote secret equals the manifest value, so a key made plain or removed in the console still drifts.
+  - target: $.components.schemas.ManualDictionarySpec.properties['properties','encryptedProperties']
     update:
       x-oapi-codegen-extra-tags:
-        drift: ignore
+        drift: empty-is-nil
+  - target: $.components.schemas.EncryptableValue.properties.value
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: masked
+  # GKO compared a plain string: an empty description and an absent one mean the same.
+  - target: $.components.schemas.DictionarySpec.properties.description
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: empty-is-nil
 
   # Next-gen portal: APIM resolves omitted area and visibility server-side.
   - target: $.components.schemas.PortalSpec.properties.navigation

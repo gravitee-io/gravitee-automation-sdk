@@ -162,6 +162,10 @@ actions:
   - target: $.components.schemas.ResponseTemplate.properties.status
     update:
       x-omitempty: true
+  # APIM reads an absent properties map as "keep the stored properties": send {} so a manual dictionary can be cleared.
+  - target: $.components.schemas.ManualDictionarySpec.properties.properties
+    update:
+      x-omitempty: false
   # A response template may leave status out (GKO's ApiV4Definition does), so the mock must not require it. Keep the
   # Go field a plain int rather than the pointer an optional property gets.
   - target: $.components.schemas.ResponseTemplate.required
