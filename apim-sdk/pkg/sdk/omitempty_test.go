@@ -78,3 +78,11 @@ func TestRequiredFieldsAPIMDefaults_Omitempty(t *testing.T) {
 		})
 	}
 }
+
+// APIM reads an absent properties map as "keep the stored properties": an empty one is sent so a dictionary can be
+// cleared.
+func TestManualDictionaryProperties_NotOmitempty(t *testing.T) {
+	got, err := json.Marshal(ManualDictionary{Properties: map[string]string{}})
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"properties":{}}`, string(got))
+}

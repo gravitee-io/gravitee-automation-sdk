@@ -5304,7 +5304,7 @@ type Dictionary struct {
 	Deployed bool `json:"deployed"`
 
 	// Description Detailed description of the dictionary
-	Description *string `json:"description,omitempty"`
+	Description *string `drift:"empty-is-nil" json:"description,omitempty"`
 
 	// Dynamic A dynamic dictionary populated from an external provider on a schedule.
 	Dynamic *DynamicDictionarySpec `json:"dynamic,omitempty"`
@@ -5344,7 +5344,7 @@ type DictionaryState struct {
 	Deployed bool `json:"deployed"`
 
 	// Description Detailed description of the dictionary
-	Description *string `json:"description,omitempty"`
+	Description *string `drift:"empty-is-nil" json:"description,omitempty"`
 
 	// Dynamic A dynamic dictionary populated from an external provider on a schedule.
 	Dynamic *DynamicDictionarySpec `json:"dynamic,omitempty"`
@@ -5649,7 +5649,7 @@ func (v DynamicDictionary) WithDefaults() DynamicDictionary {
 // EncryptableValue A secret property value.
 type EncryptableValue struct {
 	// Value On a read, always `••••••••••••`. On a write, the plaintext to encrypt, or `••••••••••••` to keep the stored value. Sending the mask for a key APIM does not hold encrypted is rejected with `dictionary.property.maskedValue`.
-	Value string `json:"value"`
+	Value string `drift:"masked" json:"value"`
 }
 
 // WithDefaults returns a copy of EncryptableValue with unset fields set to their OpenAPI defaults.
@@ -6526,10 +6526,10 @@ type ManualDictionarySpec = ManualDictionary
 // ManualDictionary A manual dictionary with static key/value properties.
 type ManualDictionary struct {
 	// EncryptedProperties Secret properties, keyed by the property key. APIM stores each value encrypted and never returns it: a read reports every key with its value masked. The mask is a fixed literal that proves only that a value is stored, so a value changed outside the manifest cannot be detected by comparing reads. Moving a plain key here encrypts it on the next apply. A key must not appear in both `properties` and `encryptedProperties`.
-	EncryptedProperties map[string]EncryptableValue `drift:"ignore" json:"encryptedProperties,omitempty"`
+	EncryptedProperties map[string]EncryptableValue `drift:"empty-is-nil" json:"encryptedProperties,omitempty"`
 
 	// Properties Plain properties, keyed by the property key. A key APIM stores encrypted cannot be listed here: the request is rejected with `dictionary.property.encryptedToPlain`. To make a secret plain, remove it from `encryptedProperties` and apply, then add it here and apply again.
-	Properties map[string]string `json:"properties,omitempty"`
+	Properties map[string]string `drift:"empty-is-nil" json:"properties"`
 }
 
 // WithDefaults returns a copy of ManualDictionary with unset fields set to their OpenAPI defaults.
