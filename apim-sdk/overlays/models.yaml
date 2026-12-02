@@ -162,7 +162,8 @@ actions:
   - target: $.components.schemas.ResponseTemplate.properties.status
     update:
       x-omitempty: true
-  # APIM reads an absent properties map as "keep the stored properties": send {} so a manual dictionary can be cleared.
+  # Send an empty manual properties map as {}, as GKO always did. APIM refuses a manual dictionary without properties
+  # ("Manual dictionary must have at least one property."), whether the map is {} or left out.
   - target: $.components.schemas.ManualDictionarySpec.properties.properties
     update:
       x-omitempty: false
