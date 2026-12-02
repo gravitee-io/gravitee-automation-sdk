@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-mock-server/v0.4.1...apim-mock-server/v0.4.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** bump apim-sdk to v0.4.1 ([908c1d6](https://github.com/gravitee-io/gravitee-automation-sdk/commit/908c1d6f2170c502beebad7cee283bcdeab449ea))
+
 ## [0.4.1](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-mock-server/v0.4.0...apim-mock-server/v0.4.1) (2026-12-02)
 
 
