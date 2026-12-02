@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-mock-server/v0.4.0...apim-mock-server/v0.4.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **apim-sdk:** keep an empty dictionary properties map and compare encrypted keys (APIM-16605) ([ef0bca2](https://github.com/gravitee-io/gravitee-automation-sdk/commit/ef0bca25571b9de9e675d39714e5913902b6bc4c))
+* **apim-sdk:** sync APIM OAS with the 4000-character step description ([ee12946](https://github.com/gravitee-io/gravitee-automation-sdk/commit/ee12946011adaf2e9a8b9b2888f6cc1a749f1217))
+
 ## [0.4.0](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-mock-server/v0.3.1...apim-mock-server/v0.4.0) (2026-11-27)
 
 
