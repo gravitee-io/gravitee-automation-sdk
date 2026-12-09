@@ -26,72 +26,14 @@ actions:
     update:
       x-oapi-codegen-extra-tags:
         drift: ignore
-  - target: $.components.schemas.ApiV4Spec.properties.notifyMembers
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: empty-is-true
-  - target: $.components.schemas.ApiV4Spec.properties.consoleNotification.properties.events
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: empty-is-nil
   - target: $.components.schemas.ApiV4Spec.properties.consoleNotification.properties.groups
     update:
       x-oapi-codegen-extra-tags:
         drift: ignore-only:crd,strip-ns
-  - target: $.components.schemas.Property.properties['dynamic','encryptable']
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: empty-is-nil
-  - target: $.components.schemas.FailoverV4.properties['failureCondition','forceNextEndpointOnFailure']
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: empty-is-nil
-  - target: $.components.schemas.EndpointV4.properties.weight
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: empty-is-nil
-  - target: $.components.schemas.FlowExecution.properties.mode
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: ignore-remote-default:case-insensitive,DEFAULT
-  # APIM stores AUTO for an entrypoint sent without qos (GKO-3431).
-  - target: $.components.schemas.Entrypoint.properties.qos
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: ignore-remote-default:AUTO
-  # APIM stores / and STARTS_WITH for an HTTP selector sent without them.
-  - target: $.components.schemas.HttpSelector.allOf[1].properties.path
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: ignore-remote-default:/
-  - target: $.components.schemas.HttpSelector.allOf[1].properties.pathOperator
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: ignore-remote-default:STARTS_WITH
-  - target: $.components.schemas.FlowV4.properties['selectors','request','response','subscribe','publish','entrypointConnect','interact']
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: empty-is-nil
-  - target: $.components.schemas.TracingRedactionConfig.properties.rules
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: empty-is-nil
-  - target: $.components.schemas.TracingMaskingStrategy.properties.type
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: case-insensitive
-  - target: $.components.schemas.Analytics.properties['enabled','reporterMetricsEnabled']
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: empty-is-true
   - target: $.components.schemas.PlanV4.properties.id
     update:
       x-oapi-codegen-extra-tags:
         drift: ignore
-  - target: $.components.schemas.PlanSecurity.properties.type
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: case-insensitive
   - target: $.components.schemas.PageV4.properties.id
     update:
       x-oapi-codegen-extra-tags:
@@ -99,15 +41,7 @@ actions:
 
   # Free-form plugin configurations, typed as unstructured.Unstructured in models.yaml: compared as unstructured objects.
   # APIM saves the schema default of every plugin field a payload omits, so a key the CRD leaves out is not drift.
-  - target: $.components.schemas['APIResource','BaseStep','EndpointV4','PageSource','PlanSecurity','ServiceV4','AimMcpProxyFlowStep'].properties.configuration
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: unstructured:ignore-remote-default
-  - target: $.components.schemas.EndpointV4.properties.sharedConfigurationOverride
-    update:
-      x-oapi-codegen-extra-tags:
-        drift: unstructured:ignore-remote-default
-  - target: $.components.schemas.EndpointGroupV4.properties.sharedConfiguration
+  - target: $.components.schemas['BaseStep','AimMcpProxyFlowStep'].properties.configuration
     update:
       x-oapi-codegen-extra-tags:
         drift: unstructured:ignore-remote-default

@@ -26,20 +26,9 @@ import (
 func TestDriftTags_RemoteDefaults(t *testing.T) {
 	const pluginConfig = "unstructured:ignore-remote-default"
 	tests := []driftTag{
-		{HttpSelector{}, "Path", "ignore-remote-default:/"},
-		{HttpSelector{}, "PathOperator", "ignore-remote-default:STARTS_WITH"},
-		{Entrypoint{}, "Qos", "ignore-remote-default:AUTO"},
-		{FlowExecution{}, "Mode", "ignore-remote-default:case-insensitive,DEFAULT"},
 		{AimMcpProxyGenericIdentityProvider{}, "UserInfoEndpoint", "ignore-remote-default:,/userinfo"},
-		{APIResource{}, "Configuration", pluginConfig},
 		{BaseStep{}, "Configuration", pluginConfig},
 		{StepV4{}, "Configuration", pluginConfig},
-		{EndpointV4{}, "Configuration", pluginConfig},
-		{EndpointV4{}, "SharedConfigurationOverride", pluginConfig},
-		{EndpointGroupV4{}, "SharedConfiguration", pluginConfig},
-		{PageSource{}, "Configuration", pluginConfig},
-		{PlanSecurity{}, "Configuration", pluginConfig},
-		{ServiceV4{}, "Configuration", pluginConfig},
 		{AimMcpProxyFlowStep{}, "Configuration", pluginConfig},
 		{SubscriptionConsumerConfiguration{}, "EntrypointConfiguration", pluginConfig},
 	}
