@@ -174,3 +174,35 @@ actions:
   - target: $.components.schemas.ResponseTemplate.properties.status
     update:
       x-go-type-skip-optional-pointer: true
+
+  # Inline objects become named components, so every target (the Terraform models included) has a type to name.
+  # Last, so the actions above that target their inline paths still apply, and the copies keep them.
+  - target: $.components.schemas
+    update:
+      ApiV4ConsoleNotification: {}
+      HttpDictionaryProviderHeader: {}
+      HttpErrorDetail: {}
+  - target: $.components.schemas.ApiV4ConsoleNotification
+    copy: $.components.schemas.ApiV4Spec.properties.consoleNotification
+  - target: $.components.schemas.ApiV4Spec.properties.consoleNotification
+    remove: true
+  - target: $.components.schemas.ApiV4Spec.properties
+    update:
+      consoleNotification:
+        $ref: '#/components/schemas/ApiV4ConsoleNotification'
+  - target: $.components.schemas.HttpDictionaryProviderHeader
+    copy: $.components.schemas.HttpDictionaryProvider.properties.headers.items
+  - target: $.components.schemas.HttpDictionaryProvider.properties.headers.items
+    remove: true
+  - target: $.components.schemas.HttpDictionaryProvider.properties.headers
+    update:
+      items:
+        $ref: '#/components/schemas/HttpDictionaryProviderHeader'
+  - target: $.components.schemas.HttpErrorDetail
+    copy: $.components.schemas.HttpError.properties.details.items
+  - target: $.components.schemas.HttpError.properties.details.items
+    remove: true
+  - target: $.components.schemas.HttpError.properties.details
+    update:
+      items:
+        $ref: '#/components/schemas/HttpErrorDetail'

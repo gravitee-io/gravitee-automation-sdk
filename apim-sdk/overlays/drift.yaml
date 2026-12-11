@@ -30,11 +30,11 @@ actions:
     update:
       x-oapi-codegen-extra-tags:
         drift: empty-is-true
-  - target: $.components.schemas.ApiV4Spec.properties.consoleNotification.properties.events
+  - target: $.components.schemas.ApiV4ConsoleNotification.properties.events
     update:
       x-oapi-codegen-extra-tags:
         drift: empty-is-nil
-  - target: $.components.schemas.ApiV4Spec.properties.consoleNotification.properties.groups
+  - target: $.components.schemas.ApiV4ConsoleNotification.properties.groups
     update:
       x-oapi-codegen-extra-tags:
         drift: ignore-only:crd,strip-ns

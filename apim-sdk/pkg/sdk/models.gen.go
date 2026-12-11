@@ -3407,11 +3407,25 @@ func (v ApiServices) WithDefaults() ApiServices {
 // Examples: MESSAGE
 type ApiType string
 
+// ApiV4ConsoleNotification Console notification configuration.
+type ApiV4ConsoleNotification struct {
+	// Events Events on which a notification is created
+	Events []ApiV4ConsoleNotificationEvent `drift:"empty-is-nil" json:"events,omitempty"`
+
+	// Groups Name, HRID or UUIDs of existing groups (of users) targeted by notifications.
+	Groups []string `drift:"ignore-only:crd,strip-ns" json:"groups,omitempty"`
+}
+
+// WithDefaults returns a copy of ApiV4ConsoleNotification with unset fields set to their OpenAPI defaults.
+func (v ApiV4ConsoleNotification) WithDefaults() ApiV4ConsoleNotification {
+	return v
+}
+
+// ApiV4ConsoleNotificationEvent defines model for ApiV4ConsoleNotification.events.
+type ApiV4ConsoleNotificationEvent string
+
 // ApiV4Spec ApiV4DefinitionSpec defines the desired state of ApiDefinition.
 type ApiV4Spec = ApiV4
-
-// ApiV4ConsoleNotificationEvent defines model for ApiV4Spec.consoleNotification.events.
-type ApiV4ConsoleNotificationEvent string
 
 // ApiV4 ApiV4DefinitionSpec defines the desired state of ApiDefinition.
 type ApiV4 struct {
@@ -3430,13 +3444,7 @@ type ApiV4 struct {
 	Categories []string `drift:"ignore-only:crd" json:"categories,omitempty"`
 
 	// ConsoleNotification Console notification configuration.
-	ConsoleNotification *struct {
-		// Events Events on which a notification is created
-		Events []ApiV4ConsoleNotificationEvent `drift:"empty-is-nil" json:"events,omitempty"`
-
-		// Groups Name, HRID or UUIDs of existing groups (of users) targeted by notifications.
-		Groups []string `drift:"ignore-only:crd,strip-ns" json:"groups,omitempty"`
-	} `json:"consoleNotification,omitempty"`
+	ConsoleNotification *ApiV4ConsoleNotification `json:"consoleNotification,omitempty"`
 
 	// CrossId Cross-environment identifier. APIM honours it on PUT for resources first created with a UUID (legacy mode).
 	CrossId *string `drift:"ignore" json:"crossId,omitempty"`
@@ -3567,6 +3575,10 @@ func (v ApiV4) WithDefaults() ApiV4 {
 		value := []string{}
 		v.Categories = value
 	}
+	if v.ConsoleNotification != nil {
+		withDefaults := v.ConsoleNotification.WithDefaults()
+		v.ConsoleNotification = &withDefaults
+	}
 	if v.EndpointGroups != nil {
 		items := make([]EndpointGroupV4, len(v.EndpointGroups))
 		for i, item := range v.EndpointGroups {
@@ -3660,13 +3672,7 @@ type ApiV4State struct {
 	Categories []string `drift:"ignore-only:crd" json:"categories,omitempty"`
 
 	// ConsoleNotification Console notification configuration.
-	ConsoleNotification *struct {
-		// Events Events on which a notification is created
-		Events []ApiV4ConsoleNotificationEvent `drift:"empty-is-nil" json:"events,omitempty"`
-
-		// Groups Name, HRID or UUIDs of existing groups (of users) targeted by notifications.
-		Groups []string `drift:"ignore-only:crd,strip-ns" json:"groups,omitempty"`
-	} `json:"consoleNotification,omitempty"`
+	ConsoleNotification *ApiV4ConsoleNotification `json:"consoleNotification,omitempty"`
 
 	// CrossId Identifier used to track this resource across environment promotions.
 	CrossId *string `drift:"ignore" json:"crossId,omitempty"`
@@ -3808,6 +3814,10 @@ func (v ApiV4State) WithDefaults() ApiV4State {
 	if v.Categories == nil {
 		value := []string{}
 		v.Categories = value
+	}
+	if v.ConsoleNotification != nil {
+		withDefaults := v.ConsoleNotification.WithDefaults()
+		v.ConsoleNotification = &withDefaults
 	}
 	if v.EndpointGroups != nil {
 		items := make([]EndpointGroupV4, len(v.EndpointGroups))
@@ -6201,14 +6211,8 @@ type HttpDictionaryProvider struct {
 	Body *string `drift:"empty-is-nil" json:"body,omitempty"`
 
 	// Headers HTTP Headers
-	Headers []struct {
-		// Name Header name
-		Name string `json:"name"`
-
-		// Value Header value
-		Value string `json:"value"`
-	} `drift:"empty-is-nil" json:"headers,omitempty"`
-	Method HttpDictionaryProviderMethod `json:"method"`
+	Headers []HttpDictionaryProviderHeader `drift:"empty-is-nil" json:"headers,omitempty"`
+	Method  HttpDictionaryProviderMethod   `json:"method"`
 
 	// Specification Transformation of the returned payload (JOLT Specification)
 	Specification string `json:"specification"`
@@ -6223,6 +6227,13 @@ type HttpDictionaryProvider struct {
 
 // WithDefaults returns a copy of HttpDictionaryProvider with unset fields set to their OpenAPI defaults.
 func (v HttpDictionaryProvider) WithDefaults() HttpDictionaryProvider {
+	if v.Headers != nil {
+		items := make([]HttpDictionaryProviderHeader, len(v.Headers))
+		for i, item := range v.Headers {
+			items[i] = item.WithDefaults()
+		}
+		v.Headers = items
+	}
 	return v
 }
 
@@ -6232,25 +6243,24 @@ type HttpDictionaryProviderMethod string
 // HttpDictionaryProviderType Type of dictionary provider.
 type HttpDictionaryProviderType string
 
+// HttpDictionaryProviderHeader defines model for HttpDictionaryProviderHeader.
+type HttpDictionaryProviderHeader struct {
+	// Name Header name
+	Name string `json:"name"`
+
+	// Value Header value
+	Value string `json:"value"`
+}
+
+// WithDefaults returns a copy of HttpDictionaryProviderHeader with unset fields set to their OpenAPI defaults.
+func (v HttpDictionaryProviderHeader) WithDefaults() HttpDictionaryProviderHeader {
+	return v
+}
+
 // HttpError Error
 type HttpError struct {
 	// Details A list of details about the error
-	Details []struct {
-		// InvalidValue The invalid value.
-		//
-		// Examples: $...faulty
-		InvalidValue interface{} `json:"invalidValue,omitempty"`
-
-		// Location The json path of the field in error.
-		//
-		// Examples: updateApi.properties[0].key
-		Location *string `json:"location,omitempty"`
-
-		// Message The error message
-		//
-		// Examples: Bad request
-		Message *string `json:"message,omitempty"`
-	} `json:"details,omitempty"`
+	Details []HttpErrorDetail `json:"details,omitempty"`
 
 	// HttpStatus Error code
 	//
@@ -6273,6 +6283,36 @@ type HttpError struct {
 
 // WithDefaults returns a copy of HttpError with unset fields set to their OpenAPI defaults.
 func (v HttpError) WithDefaults() HttpError {
+	if v.Details != nil {
+		items := make([]HttpErrorDetail, len(v.Details))
+		for i, item := range v.Details {
+			items[i] = item.WithDefaults()
+		}
+		v.Details = items
+	}
+	return v
+}
+
+// HttpErrorDetail defines model for HttpErrorDetail.
+type HttpErrorDetail struct {
+	// InvalidValue The invalid value.
+	//
+	// Examples: $...faulty
+	InvalidValue interface{} `json:"invalidValue,omitempty"`
+
+	// Location The json path of the field in error.
+	//
+	// Examples: updateApi.properties[0].key
+	Location *string `json:"location,omitempty"`
+
+	// Message The error message
+	//
+	// Examples: Bad request
+	Message *string `json:"message,omitempty"`
+}
+
+// WithDefaults returns a copy of HttpErrorDetail with unset fields set to their OpenAPI defaults.
+func (v HttpErrorDetail) WithDefaults() HttpErrorDetail {
 	return v
 }
 
