@@ -1,0 +1,185 @@
+{
+    "allowMultiJwtOauth2Subscriptions": false,
+    "allowedInApiProducts": false,
+    "categories": [],
+    "consoleNotification": {
+        "events": [
+            "SUBSCRIPTION_NEW"
+        ],
+        "groups": [
+            "developers"
+        ]
+    },
+    "crossId": "ecd73984-e2bc-5a5b-96f0-55b69d03e282",
+    "description": "API v4 round trip fixture",
+    "endpointGroups": [
+        {
+            "endpoints": [
+                {
+                    "configuration": {
+                        "target": "https://api.gravitee.io/echo"
+                    },
+                    "inheritConfiguration": false,
+                    "name": "default",
+                    "secondary": false,
+                    "tenants": [],
+                    "type": "http-proxy",
+                    "weight": 1
+                }
+            ],
+            "name": "default",
+            "type": "http-proxy"
+        }
+    ],
+    "environmentId": "DEFAULT",
+    "flows": [
+        {
+            "enabled": true,
+            "name": "conditional",
+            "request": [
+                {
+                    "configuration": {
+                        "addHeaders": [
+                            {
+                                "name": "X-Round-Trip",
+                                "value": "yes"
+                            }
+                        ],
+                        "scope": "REQUEST"
+                    },
+                    "enabled": true,
+                    "name": "Add header",
+                    "policy": "transform-headers"
+                }
+            ],
+            "selectors": [
+                {
+                    "condition": "{#request.headers['X-Debug'] != null}",
+                    "type": "CONDITION"
+                }
+            ],
+            "tags": []
+        }
+    ],
+    "groups": [],
+    "hrid": "round-trip-api",
+    "id": "294d517e-fe3d-5b6f-b404-ce136ecb6fa8",
+    "labels": [
+        "round-trip"
+    ],
+    "lifecycleState": "CREATED",
+    "listeners": [
+        {
+            "cors": {
+                "allowHeaders": [],
+                "allowMethods": [
+                    "GET",
+                    "POST"
+                ],
+                "allowOrigin": [
+                    "*"
+                ],
+                "allowPrivateNetwork": false,
+                "enabled": true,
+                "exposeHeaders": [],
+                "maxAge": -1
+            },
+            "entrypoints": [
+                {
+                    "qos": "AUTO",
+                    "type": "http-proxy"
+                }
+            ],
+            "paths": [
+                {
+                    "overrideAccess": false,
+                    "path": "/round-trip"
+                }
+            ],
+            "type": "HTTP"
+        },
+        {
+            "entrypoints": [
+                {
+                    "configuration": {
+                        "partitions": [
+                            0,
+                            1
+                        ],
+                        "topic": "orders"
+                    },
+                    "qos": "AUTO",
+                    "type": "native-kafka"
+                }
+            ],
+            "host": "kafka.round-trip.example.com",
+            "port": 9092,
+            "type": "KAFKA"
+        }
+    ],
+    "members": [],
+    "metadata": [],
+    "name": "Round trip API",
+    "notifyMembers": true,
+    "organizationId": "DEFAULT",
+    "pages": [],
+    "plans": [
+        {
+            "characteristics": [],
+            "excludedGroups": [],
+            "flows": [
+                {
+                    "enabled": true,
+                    "name": "plan flow",
+                    "selectors": [
+                        {
+                            "methods": [
+                                "GET"
+                            ],
+                            "path": "/",
+                            "pathOperator": "STARTS_WITH",
+                            "type": "HTTP"
+                        }
+                    ],
+                    "tags": []
+                }
+            ],
+            "hrid": "jwt-plan",
+            "mode": "STANDARD",
+            "name": "JWT",
+            "security": {
+                "configuration": {
+                    "publicKeyResolver": "GIVEN_KEY",
+                    "resolverParameter": "a-public-key",
+                    "signature": "RSA_RS256",
+                    "useSystemProxy": false
+                },
+                "type": "JWT"
+            },
+            "status": "PUBLISHED",
+            "tags": [],
+            "type": "API",
+            "validation": "AUTO"
+        }
+    ],
+    "portalNavigation": [],
+    "properties": [],
+    "resources": [],
+    "responseTemplates": {
+        "DEFAULT": {
+            "application/json": {
+                "body": "{\"message\": \"bad\"}",
+                "headers": {
+                    "X-Error": "true"
+                },
+                "propagateErrorKeyToLogs": true,
+                "status": 400
+            }
+        }
+    },
+    "state": "STARTED",
+    "tags": [],
+    "type": "PROXY",
+    "version": "1.0",
+    "visibility": "PRIVATE"
+}

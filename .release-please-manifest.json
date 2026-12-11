@@ -3,5 +3,6 @@
   "apim-sdk": "0.4.1",
   "common": "1.4.1",
   "am-mock-server": "1.8.0",
-  "apim-mock-server": "0.4.2"
+  "apim-mock-server": "0.4.2",
+  "terraform": "0.0.0"
 }

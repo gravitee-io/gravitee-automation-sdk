@@ -1,0 +1,48 @@
+{{- /*
+One model per object schema: the struct of framework values, its attr.Type map, ToSDK and FromSDK.
+x-terraform: skip leaves a property out. x-terraform: manual on a schema leaves its ToSDK and FromSDK to be hand-written;
+on a property, its attr.Type (<field>AttrType), ToSDK (<field>ToSDK) and FromSDK (<field>FromSDK) methods.
+*/ -}}
+{{range .Types}}
+{{- $kind := modelKind .}}
+{{- if eq $kind "alias"}}
+type {{.TypeName}} = {{.Schema.GoType}}
+{{- else if eq $kind "struct"}}
+{{- $type := .TypeName}}
+{{- $manual := eq (terraformMark .) "manual"}}
+
+// {{$type}} is the Terraform model of sdk.{{$type}}.
+type {{$type}} struct {
+{{- range .Schema.Properties}}{{if ne (terraformMark .) "skip"}}
+	{{.GoFieldName}} {{tfValue .}} `tfsdk:"{{snake .JsonFieldName}}"`
+{{- end}}{{end}}
+}
+
+// AttrTypes returns the attribute types of {{$type}}, to build it as a types.Object.
+func ({{$type}}) AttrTypes() map[string]attr.Type {
+	return map[string]attr.Type{
+{{- range .Schema.Properties}}{{$mark := terraformMark .}}{{if ne $mark "skip"}}
+		"{{snake .JsonFieldName}}": {{if eq $mark "manual"}}{{$type}}{}.{{lcFirst .GoFieldName}}AttrType(){{else}}{{tfAttrType .}}{{end}},
+{{- end}}{{end}}
+	}
+}
+{{- if not $manual}}
+
+// ToSDK converts m to the SDK.
+func (m {{$type}}) ToSDK(ctx context.Context) (out sdk.{{$type}}, diags diag.Diagnostics) {
+{{- range .Schema.Properties}}{{$mark := terraformMark .}}{{if ne $mark "skip"}}
+	out.{{.GoFieldName}} = {{if eq $mark "manual"}}m.{{lcFirst .GoFieldName}}ToSDK(ctx, &diags){{else}}{{toSDK .}}{{end}}
+{{- end}}{{end}}
+	return out, diags
+}
+
+// FromSDK reads v into m. m's current values are the prior: they decide between null and empty.
+func (m *{{$type}}) FromSDK(ctx context.Context, v sdk.{{$type}}) (diags diag.Diagnostics) {
+{{- range .Schema.Properties}}{{$mark := terraformMark .}}{{if ne $mark "skip"}}
+	m.{{.GoFieldName}} = {{if eq $mark "manual"}}m.{{lcFirst .GoFieldName}}FromSDK(ctx, &diags, v.{{.GoFieldName}}){{else}}{{fromSDK .}}{{end}}
+{{- end}}{{end}}
+	return diags
+}
+{{- end}}
+{{- end}}
+{{end}}
