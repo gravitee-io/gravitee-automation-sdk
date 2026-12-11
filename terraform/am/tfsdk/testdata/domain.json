@@ -1,0 +1,44 @@
+{
+  "key": "acme",
+  "name": "Acme",
+  "path": "/acme",
+  "description": "Acme customers",
+  "enabled": true,
+  "master": false,
+  "alertEnabled": false,
+  "dataPlaneId": "default",
+  "tags": ["eu", "production"],
+  "createdAt": "2026-12-01T10:15:30.123Z",
+  "updatedAt": "2026-12-02T08:00:00Z",
+  "vhostMode": true,
+  "vhosts": [{"host": "auth.acme.com", "path": "/", "overrideEntrypoint": true}],
+  "accountSettings": {
+    "inherited": false,
+    "maxLoginAttempts": 5,
+    "loginAttemptsDetectionEnabled": true,
+    "resetPasswordCustomFormFields": [{"key": "email", "label": "Email", "type": "email"}]
+  },
+  "corsSettings": {"enabled": true, "allowedOrigins": ["https://acme.com"], "maxAge": 600, "inherited": false},
+  "oidc": {
+    "redirectUriStrictMatching": true,
+    "clientRegistrationSettings": {"dynamicClientRegistrationEnabled": true, "defaultScopes": ["openid"]},
+    "cibaSettings": {"enabled": false, "authReqExpiry": 600},
+    "workloadIdentitySettings": {"enabled": true, "defaultAllowedAlgorithms": ["RS256"]}
+  },
+  "tokenExchangeSettings": {
+    "enabled": true,
+    "allowRefreshTokensFromOtherClients": true,
+    "maxDelegationDepth": 3,
+    "tokenExchangeOAuthSettings": {"inherited": false, "scopeHandling": "permissive"},
+    "trustedIssuers": [{
+      "issuer": "https://issuer.acme.com",
+      "keyResolutionMethod": "jwks_url",
+      "jwksUri": "https://issuer.acme.com/jwks",
+      "scopeMappings": {"read": "acme:read"},
+      "userBindingEnabled": true,
+      "userBindingCriteria": [{"attribute": "email", "expression": "{#token['email']}"}]
+    }]
+  },
+  "webAuthnSettings": {"userVerification": "required", "certificates": {"yubico": "MIIB..."}},
+  "webProtectionSettings": {"xframe": {"enabled": true, "action": "DENY", "inherited": false}}
+}

@@ -6,7 +6,7 @@ package tfsdk
 import (
 	"context"
 
-	"github.com/gravitee-io/gravitee-automation-sdk/apim-sdk/pkg/sdk"
+	sdk "github.com/gravitee-io/gravitee-automation-sdk/apim-sdk/pkg/sdk"
 	"github.com/gravitee-io/gravitee-automation-sdk/common/pkg/unstructured"
 	"github.com/gravitee-io/gravitee-automation-sdk/terraform/conv"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"

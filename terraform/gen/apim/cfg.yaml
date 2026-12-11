@@ -14,6 +14,7 @@
 
 package: tfsdk
 output: models.gen.go
+sdk-import: github.com/gravitee-io/gravitee-automation-sdk/apim-sdk/pkg/sdk
 generate:
   models: true
 output-options:

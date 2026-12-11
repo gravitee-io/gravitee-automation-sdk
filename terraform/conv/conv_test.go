@@ -17,6 +17,7 @@ package conv
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -239,4 +240,36 @@ func TestMapFromSDK_MapOfMapsNests(t *testing.T) {
 	require.False(t, diags.HasError(), diags)
 	back := MapToSDK(ctx, &diags, got, MapTo(ScalarTo(StringToSDK)))
 	assert.Equal(t, v, back)
+}
+
+func TestTimeToSDK_ParsesRFC3339(t *testing.T) {
+	var diags diag.Diagnostics
+	got := TimePointerToSDK(&diags, types.StringValue("2026-12-01T10:15:30.123Z"))
+	require.False(t, diags.HasError())
+	assert.Equal(t, "2026-12-01T10:15:30.123Z", got.Format(time.RFC3339Nano))
+}
+
+func TestTimeToSDK_ReportsInvalidText(t *testing.T) {
+	var diags diag.Diagnostics
+	TimeToSDK(&diags, types.StringValue("yesterday"))
+	assert.True(t, diags.HasError())
+}
+
+func TestTimeToSDK_NullAndUnknownAreZero(t *testing.T) {
+	var diags diag.Diagnostics
+	assert.Nil(t, TimePointerToSDK(&diags, types.StringNull()))
+	assert.Nil(t, TimePointerToSDK(&diags, types.StringUnknown()))
+	assert.True(t, TimeToSDK(&diags, types.StringNull()).IsZero())
+}
+
+func TestTimeFromSDK_SameInstantKeepsPrior(t *testing.T) {
+	instant := time.Date(2026, 12, 1, 10, 15, 30, 0, time.UTC)
+	prior := types.StringValue("2026-12-01T11:15:30+01:00")
+	assert.Equal(t, prior, TimeFromSDK(instant, prior))
+	assert.Equal(t, "2026-12-01T10:15:30Z", TimeFromSDK(instant, types.StringValue("2026-01-01T00:00:00Z")).ValueString())
+}
+
+func TestTimeFromSDK_ZeroUnwrittenIsNull(t *testing.T) {
+	assert.True(t, TimeFromSDK(time.Time{}, types.StringNull()).IsNull())
+	assert.True(t, TimePointerFromSDK(nil, types.StringValue("2026-12-01T10:15:30Z")).IsNull())
 }

@@ -8,6 +8,7 @@ replace github.com/gravitee-io/gravitee-automation-sdk/apim-sdk => ../apim-sdk
 
 require (
 	github.com/getkin/kin-openapi v0.149.0
+	github.com/gravitee-io/gravitee-automation-sdk/am-sdk/v2 v2.7.0
 	github.com/gravitee-io/gravitee-automation-sdk/apim-sdk v0.4.1
 	github.com/gravitee-io/gravitee-automation-sdk/common v1.4.1
 	github.com/hashicorp/terraform-plugin-framework v1.19.0

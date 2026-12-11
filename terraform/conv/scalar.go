@@ -15,7 +15,11 @@
 package conv
 
 import (
+	"context"
+	"time"
+
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -93,6 +97,53 @@ func Float64FromSDK(v float64, prior types.Float64) types.Float64 {
 }
 
 func Float64PointerFromSDK(v *float64) types.Float64 { return types.Float64PointerValue(v) }
+
+// A timestamp is a time.Time in the SDK and an RFC 3339 String attribute in Terraform. Reading one back keeps the
+// prior text when it is the same instant, so a value written with another precision or offset is not a change.
+
+func TimeToSDK(diags *diag.Diagnostics, v types.String) time.Time {
+	if !known(v) {
+		return time.Time{}
+	}
+	t, err := time.Parse(time.RFC3339Nano, v.ValueString())
+	if err != nil {
+		diags.AddError("Invalid timestamp", "expected an RFC 3339 timestamp, such as 2026-01-31T12:00:00Z: "+err.Error())
+	}
+	return t
+}
+
+func TimePointerToSDK(diags *diag.Diagnostics, v types.String) *time.Time {
+	if !known(v) {
+		return nil
+	}
+	t := TimeToSDK(diags, v)
+	return &t
+}
+
+func TimeFromSDK(v time.Time, prior types.String) types.String {
+	if v.IsZero() && prior.IsNull() {
+		return types.StringNull()
+	}
+	if known(prior) {
+		if t, err := time.Parse(time.RFC3339Nano, prior.ValueString()); err == nil && t.Equal(v) {
+			return prior
+		}
+	}
+	return TimeValue(v)
+}
+
+func TimePointerFromSDK(v *time.Time, prior types.String) types.String {
+	if v == nil {
+		return types.StringNull()
+	}
+	return TimeFromSDK(*v, prior)
+}
+
+// TimeValue is the RFC 3339 String value of v.
+func TimeValue(v time.Time) types.String { return types.StringValue(v.Format(time.RFC3339Nano)) }
+
+// TimeTo converts a timestamp element of a list or map to the SDK.
+func TimeTo(_ context.Context, diags *diag.Diagnostics, v types.String) time.Time { return TimeToSDK(diags, v) }
 
 // An enum is a named string type in the SDK and a String attribute in Terraform. The SDK type is not inferred on the
 // way to the SDK: name it, as in EnumToSDK[sdk.PlanMode](m.Mode).

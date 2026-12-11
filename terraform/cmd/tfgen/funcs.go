@@ -170,6 +170,8 @@ func toSDK(p codegen.Property) (string, error) {
 		return fmt.Sprintf("conv.JSON%sToSDK[%s](ctx, &diags, %s)", pointerWord(pointer), s.name, field), nil
 	case kEnum:
 		return fmt.Sprintf("conv.Enum%sToSDK[%s](%s)", pointerWord(pointer), s.name, field), nil
+	case kTime:
+		return fmt.Sprintf("conv.Time%sToSDK(&diags, %s)", pointerWord(pointer), field), nil
 	default:
 		return fmt.Sprintf("conv.%s%sToSDK(%s)", scalars[s.kind], pointerWord(pointer), field), nil
 	}
@@ -206,6 +208,8 @@ func fromSDK(p codegen.Property) (string, error) {
 			pointerWord(pointer), field, prior, s.name, s.name), nil
 	case kJSON:
 		return fmt.Sprintf("conv.JSON%sFromSDK(ctx, &diags, %s, %s)", pointerWord(pointer), field, prior), nil
+	case kTime:
+		return fmt.Sprintf("conv.Time%sFromSDK(%s, %s)", pointerWord(pointer), field, prior), nil
 	default:
 		name := scalars[s.kind]
 		if s.kind == kEnum {
@@ -228,6 +232,7 @@ const (
 	kInt32
 	kInt64
 	kFloat64
+	kTime
 	kJSON
 	kList
 	kMap
@@ -247,7 +252,7 @@ type shape struct {
 var (
 	valueTypes = map[kind]string{
 		kString: "types.String", kEnum: "types.String", kBool: "types.Bool", kInt: "types.Int64",
-		kInt32: "types.Int32", kInt64: "types.Int64", kFloat64: "types.Float64", kJSON: "jsontypes.Normalized",
+		kInt32: "types.Int32", kInt64: "types.Int64", kFloat64: "types.Float64", kTime: "types.String", kJSON: "jsontypes.Normalized",
 		kList: "types.List", kMap: "types.Map", kObject: "types.Object",
 	}
 	scalars = map[kind]string{
@@ -259,6 +264,7 @@ var (
 	}
 	goScalars = map[string]kind{
 		"string": kString, "bool": kBool, "int": kInt, "int32": kInt32, "int64": kInt64, "float64": kFloat64,
+		"time.Time": kTime,
 	}
 	collections = map[kind]string{kList: "List", kMap: "Map"}
 
@@ -373,6 +379,8 @@ func elemTo(s shape) (string, error) {
 		return fmt.Sprintf("conv.JSONToSDK[%s]", s.name), nil
 	case kEnum:
 		return fmt.Sprintf("conv.ScalarTo(conv.EnumToSDK[%s])", s.name), nil
+	case kTime:
+		return "conv.TimeTo", nil
 	default:
 		return fmt.Sprintf("conv.ScalarTo(conv.%sToSDK)", scalars[s.kind]), nil
 	}
@@ -400,6 +408,8 @@ func elemFrom(s shape) (string, error) {
 		return fmt.Sprintf("conv.JSONFromSDK[%s]", s.name), nil
 	case kEnum:
 		return fmt.Sprintf("conv.ScalarFrom(conv.EnumValue[%s])", s.name), nil
+	case kTime:
+		return "conv.ScalarFrom(conv.TimeValue)", nil
 	default:
 		return fmt.Sprintf("conv.ScalarFrom(%s)", scalarValues[s.kind]), nil
 	}

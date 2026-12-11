@@ -34,6 +34,8 @@ type config struct {
 	codegen.Configuration `yaml:",inline"`
 
 	Output string `yaml:"output"`
+	// SDKImport is the import path of the SDK package the models map to (apim-sdk or am-sdk), imported as sdk.
+	SDKImport string `yaml:"sdk-import"`
 }
 
 func main() {
@@ -70,7 +72,11 @@ func run(configPath, specPath string) error {
 		return fmt.Errorf("loading %s: %w", specPath, err)
 	}
 
+	if cfg.SDKImport == "" {
+		return fmt.Errorf("%s: sdk-import is missing", configPath)
+	}
 	maps.Copy(codegen.TemplateFunctions, templateFunctions)
+	codegen.TemplateFunctions["sdkImport"] = func() string { return cfg.SDKImport }
 	code, err := codegen.Generate(spec, cfg.Configuration)
 	if err != nil {
 		return err
