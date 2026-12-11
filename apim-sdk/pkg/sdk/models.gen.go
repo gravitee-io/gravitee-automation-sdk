@@ -1780,7 +1780,7 @@ func (e Visibility) Valid() bool {
 // APIResource API resource
 type APIResource struct {
 	// Configuration JSON Object configuration specific to this resource.
-	Configuration unstructured.Unstructured `drift:"unstructured:ignore-remote-default" json:"configuration"`
+	Configuration unstructured.Unstructured `json:"configuration"`
 
 	// Enabled Make it available or not.
 	Enabled *bool `json:"enabled,omitempty"`
@@ -3320,7 +3320,7 @@ type Analytics struct {
 	ConnectionEvents []AnalyticsConnectionEvents `drift:"set" json:"connectionEvents,omitempty"`
 
 	// Enabled Whether or not analytics are enabled.
-	Enabled *bool `drift:"empty-is-true" json:"enabled,omitempty"`
+	Enabled *bool `json:"enabled,omitempty"`
 
 	// Logging API logging configuration (Not for native APIs)
 	Logging  *LoggingV4  `json:"logging,omitempty"`
@@ -3329,7 +3329,7 @@ type Analytics struct {
 	// ReporterMetricsEnabled Enable the connection-metrics reporter on the gateway. Only applicable to Native v4 APIs; ignored on HTTP v4 requests and omitted from HTTP v4 responses.
 	// Server-side default for Native v4 on create is `true`.
 	// Independent of the parent `enabled` flag: event-metrics reporting and the connection-metrics reporter are gated separately.
-	ReporterMetricsEnabled *bool `drift:"empty-is-true" json:"reporterMetricsEnabled,omitempty"`
+	ReporterMetricsEnabled *bool `json:"reporterMetricsEnabled,omitempty"`
 
 	// Sampling API analytics sampling (message API only). This is meant to log only a portion to avoid overflowing the log sink.
 	Sampling *Sampling `json:"sampling,omitempty"`
@@ -3432,7 +3432,7 @@ type ApiV4 struct {
 	// ConsoleNotification Console notification configuration.
 	ConsoleNotification *struct {
 		// Events Events on which a notification is created
-		Events []ApiV4ConsoleNotificationEvent `drift:"empty-is-nil" json:"events,omitempty"`
+		Events []ApiV4ConsoleNotificationEvent `json:"events,omitempty"`
 
 		// Groups Name, HRID or UUIDs of existing groups (of users) targeted by notifications.
 		Groups []string `drift:"ignore-only:crd,strip-ns" json:"groups,omitempty"`
@@ -3494,7 +3494,7 @@ type ApiV4 struct {
 
 	// NotifyMembers If true, new members added to the API spec will
 	// be notified when the API is synced with APIM.
-	NotifyMembers *bool `drift:"empty-is-true" json:"notifyMembers,omitempty"`
+	NotifyMembers *bool `json:"notifyMembers,omitempty"`
 
 	// Pages Pages for the API (classic portal). Elements positioned earlier in the list are displayed first, with subsequent elements appearing below.
 	Pages []PageV4 `drift:"empty-is-nil" json:"pages,omitempty"`
@@ -3662,7 +3662,7 @@ type ApiV4State struct {
 	// ConsoleNotification Console notification configuration.
 	ConsoleNotification *struct {
 		// Events Events on which a notification is created
-		Events []ApiV4ConsoleNotificationEvent `drift:"empty-is-nil" json:"events,omitempty"`
+		Events []ApiV4ConsoleNotificationEvent `json:"events,omitempty"`
 
 		// Groups Name, HRID or UUIDs of existing groups (of users) targeted by notifications.
 		Groups []string `drift:"ignore-only:crd,strip-ns" json:"groups,omitempty"`
@@ -3733,7 +3733,7 @@ type ApiV4State struct {
 
 	// NotifyMembers If true, new members added to the API spec will
 	// be notified when the API is synced with APIM.
-	NotifyMembers *bool `drift:"empty-is-true" json:"notifyMembers,omitempty"`
+	NotifyMembers *bool `json:"notifyMembers,omitempty"`
 
 	// OrganizationId The organization ID.
 	OrganizationId *string `drift:"ignore" json:"organizationId,omitempty"`
@@ -5696,7 +5696,7 @@ type EndpointGroupV4 struct {
 	Services *EndpointGroupServices `json:"services,omitempty"`
 
 	// SharedConfiguration JSON configuration for the `type` of `endpoints` that will be shared across all endpoints.
-	SharedConfiguration *unstructured.Unstructured `drift:"unstructured:ignore-remote-default" json:"sharedConfiguration,omitempty"`
+	SharedConfiguration *unstructured.Unstructured `json:"sharedConfiguration,omitempty"`
 
 	// Type The type of the endpoint group
 	//
@@ -5742,7 +5742,7 @@ func (v EndpointServices) WithDefaults() EndpointServices {
 // EndpointV4 API endpoint
 type EndpointV4 struct {
 	// Configuration JSON Configuration specific to this endpoint that cannot be define at the group level.
-	Configuration *unstructured.Unstructured `drift:"unstructured:ignore-remote-default" json:"configuration,omitempty"`
+	Configuration *unstructured.Unstructured `json:"configuration,omitempty"`
 
 	// InheritConfiguration Enables shared configuration inheritance.
 	InheritConfiguration *bool `json:"inheritConfiguration,omitempty"`
@@ -5759,7 +5759,7 @@ type EndpointV4 struct {
 	Services *EndpointServices `json:"services,omitempty"`
 
 	// SharedConfigurationOverride JSON Configuration that replaces the shared configuration defined at the group level.
-	SharedConfigurationOverride *unstructured.Unstructured `drift:"unstructured:ignore-remote-default" json:"sharedConfigurationOverride,omitempty"`
+	SharedConfigurationOverride *unstructured.Unstructured `json:"sharedConfigurationOverride,omitempty"`
 
 	// Tenants The list of Getaway's tenants on which the endpoint can be used.
 	Tenants []string `drift:"empty-is-nil" json:"tenants,omitempty"`
@@ -5770,7 +5770,7 @@ type EndpointV4 struct {
 	Type string `json:"type"`
 
 	// Weight The weight of the endpoint for the load balancer algorythm.
-	Weight *int32 `drift:"empty-is-nil" json:"weight,omitempty"`
+	Weight *int32 `json:"weight,omitempty"`
 }
 
 // WithDefaults returns a copy of EndpointV4 with unset fields set to their OpenAPI defaults.
@@ -5806,7 +5806,7 @@ type Entrypoint struct {
 	// Qos Type of the quality of service (for message APIs).
 	//
 	// Examples: NONE
-	Qos *Qos `drift:"ignore-remote-default:AUTO" json:"qos,omitempty"`
+	Qos *Qos `json:"qos,omitempty"`
 
 	// Type The type of the entrypoint
 	//
@@ -5846,10 +5846,10 @@ type FailoverV4 struct {
 	Enabled *bool `json:"enabled,omitempty"`
 
 	// FailureCondition An EL expression evaluated on the response to determine if it should be considered a failure (e.g. "{#response.status >= 500}"). If null, response content is not evaluated.
-	FailureCondition *string `drift:"empty-is-nil" json:"failureCondition,omitempty"`
+	FailureCondition *string `json:"failureCondition,omitempty"`
 
 	// ForceNextEndpointOnFailure If true, on retry the next endpoint in the group is forced instead of relying on the shared load balancer. This ensures retries target different endpoints.
-	ForceNextEndpointOnFailure *bool `drift:"empty-is-nil" json:"forceNextEndpointOnFailure,omitempty"`
+	ForceNextEndpointOnFailure *bool `json:"forceNextEndpointOnFailure,omitempty"`
 
 	// MaxFailures The maximum number of failures allowed before the circuit breaker can calculate the error rate.
 	MaxFailures *int32 `json:"maxFailures,omitempty"`
@@ -5901,7 +5901,7 @@ type FlowExecution struct {
 	// Mode DEFAULT : all flows that match the conditions are executed in the order they are defined BEST_MATCH: only the best matching flow will be executed
 	//
 	// Examples: BEST_MATCH
-	Mode *FlowMode `drift:"ignore-remote-default:case-insensitive,DEFAULT" json:"mode,omitempty"`
+	Mode *FlowMode `json:"mode,omitempty"`
 }
 
 // WithDefaults returns a copy of FlowExecution with unset fields set to their OpenAPI defaults.
@@ -5929,10 +5929,10 @@ type FlowV4 struct {
 	Enabled bool `json:"enabled"`
 
 	// EntrypointConnect Entrypoint Connect flow steps used for NATIVE APIs
-	EntrypointConnect []StepV4 `drift:"empty-is-nil" json:"entrypointConnect,omitempty"`
+	EntrypointConnect []StepV4 `json:"entrypointConnect,omitempty"`
 
 	// Interact Interact flow steps used for NATIVE APIs
-	Interact []StepV4 `drift:"empty-is-nil" json:"interact,omitempty"`
+	Interact []StepV4 `json:"interact,omitempty"`
 
 	// Name Flow's name.
 	//
@@ -5940,17 +5940,17 @@ type FlowV4 struct {
 	Name *string `json:"name,omitempty"`
 
 	// Publish Publish flow steps used for MESSAGE and NATIVE APIs
-	Publish []StepV4 `drift:"empty-is-nil" json:"publish,omitempty"`
+	Publish []StepV4 `json:"publish,omitempty"`
 
 	// Request Request flow steps used for PROXY and MESSAGE APIs
-	Request []StepV4 `drift:"empty-is-nil" json:"request,omitempty"`
+	Request []StepV4 `json:"request,omitempty"`
 
 	// Response Response flow steps used for PROXY and MESSAGE APIs
-	Response  []StepV4   `drift:"empty-is-nil" json:"response,omitempty"`
-	Selectors []Selector `drift:"empty-is-nil" json:"selectors,omitempty"`
+	Response  []StepV4   `json:"response,omitempty"`
+	Selectors []Selector `json:"selectors,omitempty"`
 
 	// Subscribe Subscribe flow steps used for MESSAGE and NATIVE APIs
-	Subscribe []StepV4 `drift:"empty-is-nil" json:"subscribe,omitempty"`
+	Subscribe []StepV4 `json:"subscribe,omitempty"`
 
 	// Tags Flow's informative tags.
 	//
@@ -6344,12 +6344,12 @@ type HttpSelector struct {
 	// Path The path to match
 	//
 	// Examples: /my/path
-	Path string `drift:"ignore-remote-default:/" json:"path,omitempty"`
+	Path string `json:"path,omitempty"`
 
 	// PathOperator Operator function to match a URI path
 	//
 	// Examples: EQUALS
-	PathOperator Operator `drift:"ignore-remote-default:STARTS_WITH" json:"pathOperator,omitempty"`
+	PathOperator Operator `json:"pathOperator,omitempty"`
 
 	// Type Selector type.
 	//
@@ -6671,7 +6671,7 @@ func (v OtelLogsV4) WithDefaults() OtelLogsV4 {
 // overriding page content each time the source is fetched.
 type PageSource struct {
 	// Configuration JSON object configuration of the fetch plugin.
-	Configuration *unstructured.Unstructured `drift:"unstructured:ignore-remote-default" json:"configuration,omitempty"`
+	Configuration *unstructured.Unstructured `json:"configuration,omitempty"`
 
 	// Type The type of the page source (fetcher plugin ID).
 	//
@@ -6792,12 +6792,12 @@ type PlanMode string
 // PlanSecurity API plan security
 type PlanSecurity struct {
 	// Configuration JSON Object to configure specific attributes of a Plan.
-	Configuration *unstructured.Unstructured `drift:"unstructured:ignore-remote-default" json:"configuration,omitempty"`
+	Configuration *unstructured.Unstructured `json:"configuration,omitempty"`
 
 	// Type API Plan security implementation.
 	//
 	// Examples: KEY_LESS
-	Type PlanSecurityType `drift:"case-insensitive" json:"type"`
+	Type PlanSecurityType `json:"type"`
 }
 
 // WithDefaults returns a copy of PlanSecurity with unset fields set to their OpenAPI defaults.
@@ -7631,10 +7631,10 @@ func (v PrimaryOwner) WithDefaults() PrimaryOwner {
 // Property API property can be used within the API using EL expression `{#api.properties['key']}.
 type Property struct {
 	// Dynamic When the value was populated from dynamic property service.
-	Dynamic *bool `drift:"empty-is-nil" json:"dynamic,omitempty"`
+	Dynamic *bool `json:"dynamic,omitempty"`
 
 	// Encryptable When the input value needs to be encrypted.
-	Encryptable *bool `drift:"empty-is-nil" json:"encryptable,omitempty"`
+	Encryptable *bool `json:"encryptable,omitempty"`
 
 	// Encrypted When the value has been encrypted in database.
 	Encrypted *bool `drift:"ignore" json:"encrypted,omitempty"`
@@ -7731,7 +7731,7 @@ type Selector = OneOfSelector
 // ServiceV4 Specifies an API property fetch using an external source.
 type ServiceV4 struct {
 	// Configuration JSON configuration of the service.
-	Configuration unstructured.Unstructured `drift:"unstructured:ignore-remote-default" json:"configuration"`
+	Configuration unstructured.Unstructured `json:"configuration"`
 
 	// Enabled Is the service enabled or not.
 	Enabled *bool `json:"enabled,omitempty"`
@@ -8173,7 +8173,7 @@ type TracingMaskingStrategy struct {
 	// Type FULL replaces the entire value; PARTIAL keeps a visible prefix and/or suffix.
 	//
 	// Examples: FULL
-	Type TracingMaskingStrategyType `drift:"case-insensitive" json:"type"`
+	Type TracingMaskingStrategyType `json:"type"`
 }
 
 // WithDefaults returns a copy of TracingMaskingStrategy with unset fields set to their OpenAPI defaults.
@@ -8198,7 +8198,7 @@ type TracingRedactionConfig struct {
 	//
 	// Examples: [REDACTED]
 	DefaultReplacement *string                `json:"defaultReplacement,omitempty"`
-	Rules              []TracingRedactionRule `drift:"empty-is-nil" json:"rules,omitempty"`
+	Rules              []TracingRedactionRule `json:"rules,omitempty"`
 }
 
 // WithDefaults returns a copy of TracingRedactionConfig with unset fields set to their OpenAPI defaults.
