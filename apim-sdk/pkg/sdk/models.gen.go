@@ -7093,6 +7093,11 @@ type PortalListingApiEntry struct {
 	// Examples: pets-api
 	ApiHrid string `json:"apiHrid"`
 
+	// ApiHridContainsUUID When true, apiHrid is treated as the existing UUID of an API rather than a human-readable identifier,
+	// and the API's navigation item takes its path from the API's name. This is to support APIs created
+	// before migration to the automation API and should not be used for new APIs.
+	ApiHridContainsUUID *bool `json:"apiHridContainsUUID,omitempty"`
+
 	// Location The path in the portal's navigation where this API should appear.
 	// Must match a path defined in the Portal's navigation for the API to be visible.
 	//
@@ -8377,6 +8382,11 @@ type UpsertApiParams struct {
 
 // UpsertApiDocumentationParams defines parameters for UpsertApiDocumentation.
 type UpsertApiDocumentationParams struct {
+	// HridContainsApiUUID When true, the apiHrid path value (and, on a subscription's create or update, the spec's planHrid) is
+	// treated as an existing UUID rather than a human-readable identifier. This is to support backward compatibility for
+	// resources created before migration to the automation API and should not be used for new resources.
+	HridContainsApiUUID *HridContainsApiUUIDQueryParam `form:"hridContainsApiUUID,omitempty" json:"hridContainsApiUUID,omitempty"`
+
 	// DryRun For modifying requests, validates the request without persisting it. A dry run runs every check the same
 	// request runs without `dryRun` and fails with the same error, so a request a dry run accepts is accepted when
 	// sent without `dryRun`, unless the stored state changes in between. Only the write and its side effects
@@ -8384,13 +8394,50 @@ type UpsertApiDocumentationParams struct {
 	DryRun *DryRunQueryParam `form:"dryRun,omitempty" json:"dryRun,omitempty"`
 }
 
+// DeleteApiDocumentationParams defines parameters for DeleteApiDocumentation.
+type DeleteApiDocumentationParams struct {
+	// HridContainsApiUUID When true, the apiHrid path value (and, on a subscription's create or update, the spec's planHrid) is
+	// treated as an existing UUID rather than a human-readable identifier. This is to support backward compatibility for
+	// resources created before migration to the automation API and should not be used for new resources.
+	HridContainsApiUUID *HridContainsApiUUIDQueryParam `form:"hridContainsApiUUID,omitempty" json:"hridContainsApiUUID,omitempty"`
+}
+
+// GetApiDocumentationParams defines parameters for GetApiDocumentation.
+type GetApiDocumentationParams struct {
+	// HridContainsApiUUID When true, the apiHrid path value (and, on a subscription's create or update, the spec's planHrid) is
+	// treated as an existing UUID rather than a human-readable identifier. This is to support backward compatibility for
+	// resources created before migration to the automation API and should not be used for new resources.
+	HridContainsApiUUID *HridContainsApiUUIDQueryParam `form:"hridContainsApiUUID,omitempty" json:"hridContainsApiUUID,omitempty"`
+}
+
 // UpsertApiLinkParams defines parameters for UpsertApiLink.
 type UpsertApiLinkParams struct {
+	// HridContainsApiUUID When true, the apiHrid path value (and, on a subscription's create or update, the spec's planHrid) is
+	// treated as an existing UUID rather than a human-readable identifier. This is to support backward compatibility for
+	// resources created before migration to the automation API and should not be used for new resources.
+	HridContainsApiUUID *HridContainsApiUUIDQueryParam `form:"hridContainsApiUUID,omitempty" json:"hridContainsApiUUID,omitempty"`
+
 	// DryRun For modifying requests, validates the request without persisting it. A dry run runs every check the same
 	// request runs without `dryRun` and fails with the same error, so a request a dry run accepts is accepted when
 	// sent without `dryRun`, unless the stored state changes in between. Only the write and its side effects
 	// (deployment, events, audit) are skipped.
 	DryRun *DryRunQueryParam `form:"dryRun,omitempty" json:"dryRun,omitempty"`
+}
+
+// DeleteApiLinkParams defines parameters for DeleteApiLink.
+type DeleteApiLinkParams struct {
+	// HridContainsApiUUID When true, the apiHrid path value (and, on a subscription's create or update, the spec's planHrid) is
+	// treated as an existing UUID rather than a human-readable identifier. This is to support backward compatibility for
+	// resources created before migration to the automation API and should not be used for new resources.
+	HridContainsApiUUID *HridContainsApiUUIDQueryParam `form:"hridContainsApiUUID,omitempty" json:"hridContainsApiUUID,omitempty"`
+}
+
+// GetApiLinkParams defines parameters for GetApiLink.
+type GetApiLinkParams struct {
+	// HridContainsApiUUID When true, the apiHrid path value (and, on a subscription's create or update, the spec's planHrid) is
+	// treated as an existing UUID rather than a human-readable identifier. This is to support backward compatibility for
+	// resources created before migration to the automation API and should not be used for new resources.
+	HridContainsApiUUID *HridContainsApiUUIDQueryParam `form:"hridContainsApiUUID,omitempty" json:"hridContainsApiUUID,omitempty"`
 }
 
 // UpsertApiSubscriptionParams defines parameters for UpsertApiSubscription.
@@ -8400,8 +8447,8 @@ type UpsertApiSubscriptionParams struct {
 	// created before migration to the automation API and should not be used for new resources.
 	HridContainsUUID *HridContainsUUIDQueryParam `form:"hridContainsUUID,omitempty" json:"hridContainsUUID,omitempty"`
 
-	// HridContainsApiUUID When true, the apiHrid path value (and, on create or update, the spec's planHrid) is treated as an
-	// existing UUID rather than a human-readable identifier. This is to support backward compatibility for
+	// HridContainsApiUUID When true, the apiHrid path value (and, on a subscription's create or update, the spec's planHrid) is
+	// treated as an existing UUID rather than a human-readable identifier. This is to support backward compatibility for
 	// resources created before migration to the automation API and should not be used for new resources.
 	HridContainsApiUUID *HridContainsApiUUIDQueryParam `form:"hridContainsApiUUID,omitempty" json:"hridContainsApiUUID,omitempty"`
 
@@ -8418,8 +8465,8 @@ type DeleteApiSubscriptionParams struct {
 	// created before migration to the automation API and should not be used for new resources.
 	HridContainsUUID *HridContainsUUIDQueryParam `form:"hridContainsUUID,omitempty" json:"hridContainsUUID,omitempty"`
 
-	// HridContainsApiUUID When true, the apiHrid path value (and, on create or update, the spec's planHrid) is treated as an
-	// existing UUID rather than a human-readable identifier. This is to support backward compatibility for
+	// HridContainsApiUUID When true, the apiHrid path value (and, on a subscription's create or update, the spec's planHrid) is
+	// treated as an existing UUID rather than a human-readable identifier. This is to support backward compatibility for
 	// resources created before migration to the automation API and should not be used for new resources.
 	HridContainsApiUUID *HridContainsApiUUIDQueryParam `form:"hridContainsApiUUID,omitempty" json:"hridContainsApiUUID,omitempty"`
 }
@@ -8431,8 +8478,8 @@ type GetApiSubscriptionParams struct {
 	// created before migration to the automation API and should not be used for new resources.
 	HridContainsUUID *HridContainsUUIDQueryParam `form:"hridContainsUUID,omitempty" json:"hridContainsUUID,omitempty"`
 
-	// HridContainsApiUUID When true, the apiHrid path value (and, on create or update, the spec's planHrid) is treated as an
-	// existing UUID rather than a human-readable identifier. This is to support backward compatibility for
+	// HridContainsApiUUID When true, the apiHrid path value (and, on a subscription's create or update, the spec's planHrid) is
+	// treated as an existing UUID rather than a human-readable identifier. This is to support backward compatibility for
 	// resources created before migration to the automation API and should not be used for new resources.
 	HridContainsApiUUID *HridContainsApiUUIDQueryParam `form:"hridContainsApiUUID,omitempty" json:"hridContainsApiUUID,omitempty"`
 }

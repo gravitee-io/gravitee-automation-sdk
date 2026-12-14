@@ -17,6 +17,7 @@ package sdk
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -229,6 +230,77 @@ func TestSharedPolicyGroup_SendsHridContainsUUIDOnlyWhenSet(t *testing.T) {
 			})
 		}
 	}
+}
+
+// GKO sends hridContainsApiUUID=true for the pages and links of an API created before the Automation API, whose id is
+// sent as apiHrid.
+func TestApiDocumentationsAndLinks_SendHridContainsApiUUIDOnlyWhenSet(t *testing.T) {
+	calls := map[string]func(c *APIMClient, flag *bool) error{
+		"upsert documentation": func(c *APIMClient, flag *bool) error {
+			_, err := c.UpsertApiDocumentationWithResponse(context.Background(), "x",
+				&UpsertApiDocumentationParams{HridContainsApiUUID: flag}, Documentation{Hrid: "d"})
+			return err
+		},
+		"get documentation": func(c *APIMClient, flag *bool) error {
+			_, err := c.GetApiDocumentationWithResponse(context.Background(), "x", "d",
+				&GetApiDocumentationParams{HridContainsApiUUID: flag})
+			return err
+		},
+		"delete documentation": func(c *APIMClient, flag *bool) error {
+			_, err := c.DeleteApiDocumentationWithResponse(context.Background(), "x", "d",
+				&DeleteApiDocumentationParams{HridContainsApiUUID: flag})
+			return err
+		},
+		"upsert link": func(c *APIMClient, flag *bool) error {
+			_, err := c.UpsertApiLinkWithResponse(context.Background(), "x",
+				&UpsertApiLinkParams{HridContainsApiUUID: flag}, PortalLink{Hrid: "l"})
+			return err
+		},
+		"get link": func(c *APIMClient, flag *bool) error {
+			_, err := c.GetApiLinkWithResponse(context.Background(), "x", "l", &GetApiLinkParams{HridContainsApiUUID: flag})
+			return err
+		},
+		"delete link": func(c *APIMClient, flag *bool) error {
+			_, err := c.DeleteApiLinkWithResponse(context.Background(), "x", "l", &DeleteApiLinkParams{HridContainsApiUUID: flag})
+			return err
+		},
+	}
+	for name, call := range calls {
+		for _, tt := range []struct {
+			name string
+			flag *bool
+			want []string
+		}{
+			{"set", new(true), []string{"true"}},
+			{"nil", nil, nil},
+		} {
+			t.Run(name+" "+tt.name, func(t *testing.T) {
+				var query map[string][]string
+				s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					query = r.URL.Query()
+					w.WriteHeader(http.StatusNoContent)
+				}))
+				defer s.Close()
+				client, err := NewAPIMClient(bearerContext(s.URL))
+				require.NoError(t, err)
+
+				require.NoError(t, call(client, tt.flag))
+
+				assert.Equal(t, tt.want, query["hridContainsApiUUID"])
+			})
+		}
+	}
+}
+
+// A listing entry carries apiHridContainsUUID only when GKO sets it, for an API created before the Automation API.
+func TestPortalListingApiEntry_SendsApiHridContainsUUIDOnlyWhenSet(t *testing.T) {
+	set, err := json.Marshal(PortalListingApiEntry{ApiHrid: "4210cd97", Location: "/", ApiHridContainsUUID: new(true)})
+	require.NoError(t, err)
+	unset, err := json.Marshal(PortalListingApiEntry{ApiHrid: "default-api", Location: "/"})
+	require.NoError(t, err)
+
+	assert.JSONEq(t, `{"apiHrid":"4210cd97","location":"/","apiHridContainsUUID":true}`, string(set))
+	assert.JSONEq(t, `{"apiHrid":"default-api","location":"/"}`, string(unset))
 }
 
 type countingTransport struct {

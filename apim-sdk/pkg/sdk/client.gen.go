@@ -288,14 +288,14 @@ type ClientInterface interface {
 	// Delete an API Documentation page using HRID.
 	//
 	// Corresponds with DELETE /apis/{apiHrid}/documentations/{hrid} (the `DeleteApiDocumentation` operationId).
-	DeleteApiDocumentation(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DeleteApiDocumentation(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiDocumentationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetApiDocumentation Get one API Documentation page
 	//
 	// Get an API Documentation page using HRID.
 	//
 	// Corresponds with GET /apis/{apiHrid}/documentations/{hrid} (the `GetApiDocumentation` operationId).
-	GetApiDocumentation(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetApiDocumentation(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *GetApiDocumentationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpsertApiLinkWithBody Create or update an API Link
 	//
@@ -320,14 +320,14 @@ type ClientInterface interface {
 	// Delete an API Link using HRID.
 	//
 	// Corresponds with DELETE /apis/{apiHrid}/links/{hrid} (the `DeleteApiLink` operationId).
-	DeleteApiLink(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*http.Response, error)
+	DeleteApiLink(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiLinkParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetApiLink Get one API Link
 	//
 	// Get an API Link using HRID.
 	//
 	// Corresponds with GET /apis/{apiHrid}/links/{hrid} (the `GetApiLink` operationId).
-	GetApiLink(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*http.Response, error)
+	GetApiLink(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *GetApiLinkParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpsertApiSubscriptionWithBody Create or update API Subscriptions from Subscription Spec
 	//
@@ -1237,8 +1237,8 @@ func (c *Client) UpsertApiDocumentation(ctx context.Context, apiHrid ApiHridPara
 // Delete an API Documentation page using HRID.
 //
 // Corresponds with DELETE /apis/{apiHrid}/documentations/{hrid} (the `DeleteApiDocumentation` operationId).
-func (c *Client) DeleteApiDocumentation(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteApiDocumentationRequest(c.Server, apiHrid, hrid)
+func (c *Client) DeleteApiDocumentation(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiDocumentationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteApiDocumentationRequest(c.Server, apiHrid, hrid, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1254,8 +1254,8 @@ func (c *Client) DeleteApiDocumentation(ctx context.Context, apiHrid ApiHridPara
 // Get an API Documentation page using HRID.
 //
 // Corresponds with GET /apis/{apiHrid}/documentations/{hrid} (the `GetApiDocumentation` operationId).
-func (c *Client) GetApiDocumentation(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetApiDocumentationRequest(c.Server, apiHrid, hrid)
+func (c *Client) GetApiDocumentation(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *GetApiDocumentationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiDocumentationRequest(c.Server, apiHrid, hrid, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1309,8 +1309,8 @@ func (c *Client) UpsertApiLink(ctx context.Context, apiHrid ApiHridParam, params
 // Delete an API Link using HRID.
 //
 // Corresponds with DELETE /apis/{apiHrid}/links/{hrid} (the `DeleteApiLink` operationId).
-func (c *Client) DeleteApiLink(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDeleteApiLinkRequest(c.Server, apiHrid, hrid)
+func (c *Client) DeleteApiLink(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiLinkParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteApiLinkRequest(c.Server, apiHrid, hrid, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1326,8 +1326,8 @@ func (c *Client) DeleteApiLink(ctx context.Context, apiHrid ApiHridParam, hrid H
 // Get an API Link using HRID.
 //
 // Corresponds with GET /apis/{apiHrid}/links/{hrid} (the `GetApiLink` operationId).
-func (c *Client) GetApiLink(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetApiLinkRequest(c.Server, apiHrid, hrid)
+func (c *Client) GetApiLink(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *GetApiLinkParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetApiLinkRequest(c.Server, apiHrid, hrid, params)
 	if err != nil {
 		return nil, err
 	}
@@ -2936,6 +2936,18 @@ func NewUpsertApiDocumentationRequestWithBody(server string, apiHrid ApiHridPara
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
+		if params.HridContainsApiUUID != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "hridContainsApiUUID", *params.HridContainsApiUUID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.DryRun != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dryRun", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
@@ -2965,7 +2977,7 @@ func NewUpsertApiDocumentationRequestWithBody(server string, apiHrid ApiHridPara
 }
 
 // NewDeleteApiDocumentationRequest constructs an http.Request for the DeleteApiDocumentation method
-func NewDeleteApiDocumentationRequest(server string, apiHrid ApiHridParam, hrid HridParam) (*http.Request, error) {
+func NewDeleteApiDocumentationRequest(server string, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiDocumentationParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -2995,6 +3007,33 @@ func NewDeleteApiDocumentationRequest(server string, apiHrid ApiHridParam, hrid 
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.HridContainsApiUUID != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "hridContainsApiUUID", *params.HridContainsApiUUID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
@@ -3006,7 +3045,7 @@ func NewDeleteApiDocumentationRequest(server string, apiHrid ApiHridParam, hrid 
 }
 
 // NewGetApiDocumentationRequest constructs an http.Request for the GetApiDocumentation method
-func NewGetApiDocumentationRequest(server string, apiHrid ApiHridParam, hrid HridParam) (*http.Request, error) {
+func NewGetApiDocumentationRequest(server string, apiHrid ApiHridParam, hrid HridParam, params *GetApiDocumentationParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -3036,6 +3075,33 @@ func NewGetApiDocumentationRequest(server string, apiHrid ApiHridParam, hrid Hri
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.HridContainsApiUUID != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "hridContainsApiUUID", *params.HridContainsApiUUID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -3092,6 +3158,18 @@ func NewUpsertApiLinkRequestWithBody(server string, apiHrid ApiHridParam, params
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
 
+		if params.HridContainsApiUUID != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "hridContainsApiUUID", *params.HridContainsApiUUID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.DryRun != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dryRun", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
@@ -3121,7 +3199,7 @@ func NewUpsertApiLinkRequestWithBody(server string, apiHrid ApiHridParam, params
 }
 
 // NewDeleteApiLinkRequest constructs an http.Request for the DeleteApiLink method
-func NewDeleteApiLinkRequest(server string, apiHrid ApiHridParam, hrid HridParam) (*http.Request, error) {
+func NewDeleteApiLinkRequest(server string, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiLinkParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -3151,6 +3229,33 @@ func NewDeleteApiLinkRequest(server string, apiHrid ApiHridParam, hrid HridParam
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.HridContainsApiUUID != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "hridContainsApiUUID", *params.HridContainsApiUUID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
@@ -3162,7 +3267,7 @@ func NewDeleteApiLinkRequest(server string, apiHrid ApiHridParam, hrid HridParam
 }
 
 // NewGetApiLinkRequest constructs an http.Request for the GetApiLink method
-func NewGetApiLinkRequest(server string, apiHrid ApiHridParam, hrid HridParam) (*http.Request, error) {
+func NewGetApiLinkRequest(server string, apiHrid ApiHridParam, hrid HridParam, params *GetApiLinkParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -3192,6 +3297,33 @@ func NewGetApiLinkRequest(server string, apiHrid ApiHridParam, hrid HridParam) (
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.HridContainsApiUUID != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "hridContainsApiUUID", *params.HridContainsApiUUID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -5882,7 +6014,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /apis/{apiHrid}/documentations/{hrid} (the `DeleteApiDocumentation` operationId).
-	DeleteApiDocumentationWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*DeleteApiDocumentationResponse, error)
+	DeleteApiDocumentationWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiDocumentationParams, reqEditors ...RequestEditorFn) (*DeleteApiDocumentationResponse, error)
 
 	// GetApiDocumentationWithResponse Get one API Documentation page
 	//
@@ -5891,7 +6023,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /apis/{apiHrid}/documentations/{hrid} (the `GetApiDocumentation` operationId).
-	GetApiDocumentationWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*GetApiDocumentationResponse, error)
+	GetApiDocumentationWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *GetApiDocumentationParams, reqEditors ...RequestEditorFn) (*GetApiDocumentationResponse, error)
 
 	// UpsertApiLinkWithBodyWithResponse Create or update an API Link
 	//
@@ -5918,7 +6050,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /apis/{apiHrid}/links/{hrid} (the `DeleteApiLink` operationId).
-	DeleteApiLinkWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*DeleteApiLinkResponse, error)
+	DeleteApiLinkWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiLinkParams, reqEditors ...RequestEditorFn) (*DeleteApiLinkResponse, error)
 
 	// GetApiLinkWithResponse Get one API Link
 	//
@@ -5927,7 +6059,7 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /apis/{apiHrid}/links/{hrid} (the `GetApiLink` operationId).
-	GetApiLinkWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*GetApiLinkResponse, error)
+	GetApiLinkWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *GetApiLinkParams, reqEditors ...RequestEditorFn) (*GetApiLinkResponse, error)
 
 	// UpsertApiSubscriptionWithBodyWithResponse Create or update API Subscriptions from Subscription Spec
 	//
@@ -10771,8 +10903,8 @@ func (c *ClientWithResponses) UpsertApiDocumentationWithResponse(ctx context.Con
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /apis/{apiHrid}/documentations/{hrid} (the `DeleteApiDocumentation` operationId).
-func (c *ClientWithResponses) DeleteApiDocumentationWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*DeleteApiDocumentationResponse, error) {
-	rsp, err := c.DeleteApiDocumentation(ctx, apiHrid, hrid, reqEditors...)
+func (c *ClientWithResponses) DeleteApiDocumentationWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiDocumentationParams, reqEditors ...RequestEditorFn) (*DeleteApiDocumentationResponse, error) {
+	rsp, err := c.DeleteApiDocumentation(ctx, apiHrid, hrid, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -10786,8 +10918,8 @@ func (c *ClientWithResponses) DeleteApiDocumentationWithResponse(ctx context.Con
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /apis/{apiHrid}/documentations/{hrid} (the `GetApiDocumentation` operationId).
-func (c *ClientWithResponses) GetApiDocumentationWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*GetApiDocumentationResponse, error) {
-	rsp, err := c.GetApiDocumentation(ctx, apiHrid, hrid, reqEditors...)
+func (c *ClientWithResponses) GetApiDocumentationWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *GetApiDocumentationParams, reqEditors ...RequestEditorFn) (*GetApiDocumentationResponse, error) {
+	rsp, err := c.GetApiDocumentation(ctx, apiHrid, hrid, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -10831,8 +10963,8 @@ func (c *ClientWithResponses) UpsertApiLinkWithResponse(ctx context.Context, api
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /apis/{apiHrid}/links/{hrid} (the `DeleteApiLink` operationId).
-func (c *ClientWithResponses) DeleteApiLinkWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*DeleteApiLinkResponse, error) {
-	rsp, err := c.DeleteApiLink(ctx, apiHrid, hrid, reqEditors...)
+func (c *ClientWithResponses) DeleteApiLinkWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *DeleteApiLinkParams, reqEditors ...RequestEditorFn) (*DeleteApiLinkResponse, error) {
+	rsp, err := c.DeleteApiLink(ctx, apiHrid, hrid, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -10846,8 +10978,8 @@ func (c *ClientWithResponses) DeleteApiLinkWithResponse(ctx context.Context, api
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /apis/{apiHrid}/links/{hrid} (the `GetApiLink` operationId).
-func (c *ClientWithResponses) GetApiLinkWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, reqEditors ...RequestEditorFn) (*GetApiLinkResponse, error) {
-	rsp, err := c.GetApiLink(ctx, apiHrid, hrid, reqEditors...)
+func (c *ClientWithResponses) GetApiLinkWithResponse(ctx context.Context, apiHrid ApiHridParam, hrid HridParam, params *GetApiLinkParams, reqEditors ...RequestEditorFn) (*GetApiLinkResponse, error) {
+	rsp, err := c.GetApiLink(ctx, apiHrid, hrid, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
