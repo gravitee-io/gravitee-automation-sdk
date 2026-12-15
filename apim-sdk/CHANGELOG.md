@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-sdk/v0.4.1...apim-sdk/v0.5.0) (2026-12-15)
+
+
+### Features
+
+* **apim-sdk:** declare UUID addressing of an API in listings, API pages and links (GKO-3517) ([7a0388b](https://github.com/gravitee-io/gravitee-automation-sdk/commit/7a0388b60325aff408fd07089c9658fc60aef052))
+
 ## [0.4.1](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-sdk/v0.4.0...apim-sdk/v0.4.1) (2026-12-02)
 
 
