@@ -251,6 +251,8 @@ type ClientInterface interface {
 	//
 	// Create/update APIs from API Spec.
 	//
+	// Updating an existing API replaces its plans with the ones of the spec, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on that API.
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with PUT /apis (the `UpsertApi` operationId).
@@ -259,6 +261,8 @@ type ClientInterface interface {
 	// UpsertApi Create or update APIs from APISpec
 	//
 	// Create/update APIs from API Spec.
+	//
+	// Updating an existing API replaces its plans with the ones of the spec, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on that API.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -371,6 +375,8 @@ type ClientInterface interface {
 	// GetApi Get one API
 	//
 	// Get an API using HRID.
+	//
+	// The state holds the full plans, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on the API.
 	//
 	// Corresponds with GET /apis/{hrid} (the `GetApi` operationId).
 	GetApi(ctx context.Context, hrid HridParam, params *GetApiParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1160,6 +1166,8 @@ func (c *Client) GetAimMcpProxy(ctx context.Context, hrid AimHridParam, reqEdito
 //
 // Create/update APIs from API Spec.
 //
+// Updating an existing API replaces its plans with the ones of the spec, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on that API.
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with PUT /apis (the `UpsertApi` operationId).
@@ -1178,6 +1186,8 @@ func (c *Client) UpsertApiWithBody(ctx context.Context, params *UpsertApiParams,
 // UpsertApi Create or update APIs from APISpec
 //
 // Create/update APIs from API Spec.
+//
+// Updating an existing API replaces its plans with the ones of the spec, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on that API.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -1430,6 +1440,8 @@ func (c *Client) DeleteApi(ctx context.Context, hrid HridParam, params *DeleteAp
 // GetApi Get one API
 //
 // Get an API using HRID.
+//
+// The state holds the full plans, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on the API.
 //
 // Corresponds with GET /apis/{hrid} (the `GetApi` operationId).
 func (c *Client) GetApi(ctx context.Context, hrid HridParam, params *GetApiParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -5975,6 +5987,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// Create/update APIs from API Spec.
 	//
+	// Updating an existing API replaces its plans with the ones of the spec, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on that API.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /apis (the `UpsertApi` operationId).
@@ -5983,6 +5997,8 @@ type ClientWithResponsesInterface interface {
 	// UpsertApiWithResponse Create or update APIs from APISpec
 	//
 	// Create/update APIs from API Spec.
+	//
+	// Updating an existing API replaces its plans with the ones of the spec, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on that API.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -6109,6 +6125,8 @@ type ClientWithResponsesInterface interface {
 	// GetApiWithResponse Get one API
 	//
 	// Get an API using HRID.
+	//
+	// The state holds the full plans, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on the API.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -10840,6 +10858,8 @@ func (c *ClientWithResponses) GetAimMcpProxyWithResponse(ctx context.Context, hr
 //
 // Create/update APIs from API Spec.
 //
+// Updating an existing API replaces its plans with the ones of the spec, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on that API.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PUT /apis (the `UpsertApi` operationId).
@@ -10854,6 +10874,8 @@ func (c *ClientWithResponses) UpsertApiWithBodyWithResponse(ctx context.Context,
 // UpsertApiWithResponse Create or update APIs from APISpec
 //
 // Create/update APIs from API Spec.
+//
+// Updating an existing API replaces its plans with the ones of the spec, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on that API.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -11064,6 +11086,8 @@ func (c *ClientWithResponses) DeleteApiWithResponse(ctx context.Context, hrid Hr
 // GetApiWithResponse Get one API
 //
 // Get an API using HRID.
+//
+// The state holds the full plans, so it also requires API_PLAN[READ] and API_GATEWAY_DEFINITION[READ] on the API.
 //
 // Returns a wrapper object for the known response body format(s).
 //
