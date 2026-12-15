@@ -1317,6 +1317,9 @@ type ClientRegistrationSettings struct {
 
 	// OpenDynamicClientRegistrationEnabled Whether open (unauthenticated) Dynamic Client Registration is enabled for the domain.
 	OpenDynamicClientRegistrationEnabled *bool `drift:"ignore-remote-default" json:"openDynamicClientRegistrationEnabled,omitempty"`
+
+	// RestrictEphemeralPortsToIpLiterals Whether a loopback redirect URI accepts any port only for loopback IP literals (127.0.0.1, [::1]); localhost then requires the registered port.
+	RestrictEphemeralPortsToIpLiterals *bool `drift:"ignore-remote-default" json:"restrictEphemeralPortsToIpLiterals,omitempty"`
 }
 
 // WithDefaults returns a copy of ClientRegistrationSettings with unset fields set to their OpenAPI defaults.
@@ -1344,6 +1347,9 @@ func (v ClientRegistrationSettings) WithDefaults() ClientRegistrationSettings {
 	}
 	if v.OpenDynamicClientRegistrationEnabled == nil {
 		v.OpenDynamicClientRegistrationEnabled = new(bool(false))
+	}
+	if v.RestrictEphemeralPortsToIpLiterals == nil {
+		v.RestrictEphemeralPortsToIpLiterals = new(bool(false))
 	}
 	return v
 }
@@ -1968,6 +1974,9 @@ type AutomationOidcSettings = OidcSettings
 
 // OidcSettings OpenID Connect settings for the domain. CIMD (client identity metadata document) settings are not exposed by the Automation API and are reset on update.
 type OidcSettings struct {
+	// AllowAllToolScopes When true, the gateway grants the MCP tool scopes and the authorization detail types listed on the tools of a protected resource named in the request without checking the application settings. Recommended value is false.
+	AllowAllToolScopes *bool `json:"allowAllToolScopes,omitempty"`
+
 	// CibaSettings Client-Initiated Backchannel Authentication (CIBA) settings for the domain. CIBA lets a relying party initiate end-user authentication from a separate consumption device, without redirecting the user through the browser. Authentication device notifiers are not managed by the Automation API and are not exposed here.
 	CibaSettings *AutomationCIBASettings `json:"cibaSettings,omitempty"`
 
@@ -1992,6 +2001,9 @@ type OidcSettings struct {
 
 // WithDefaults returns a copy of OidcSettings with unset fields set to their OpenAPI defaults.
 func (v OidcSettings) WithDefaults() OidcSettings {
+	if v.AllowAllToolScopes == nil {
+		v.AllowAllToolScopes = new(bool(false))
+	}
 	if v.CibaSettings != nil {
 		withDefaults := v.CibaSettings.WithDefaults()
 		v.CibaSettings = &withDefaults

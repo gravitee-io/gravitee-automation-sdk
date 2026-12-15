@@ -47,7 +47,8 @@ func TestUpsertDomainReturnsDefaults(t *testing.T) {
 
 	assert.Equal(t, true, got["enabled"])
 	assert.Equal(t, false, got["master"])
-	assert.Equal(t, jsonObject{"redirectUriStrictMatching": false}, got["oidc"], "nested settings get their defaults")
+	assert.Equal(t, jsonObject{"allowAllToolScopes": false, "redirectUriStrictMatching": false}, got["oidc"],
+		"nested settings get their defaults")
 	assert.NotContains(t, got, "accountSettings", "unset nested settings stay unset")
 }
 

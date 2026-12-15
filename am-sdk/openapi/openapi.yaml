@@ -3567,6 +3567,12 @@ components:
           default: false
           description: Whether open (unauthenticated) Dynamic Client Registration
             is enabled for the domain.
+        restrictEphemeralPortsToIpLiterals:
+          type: boolean
+          default: false
+          description: "Whether a loopback redirect URI accepts any port only for\
+            \ loopback IP literals (127.0.0.1, [::1]); localhost then requires the\
+            \ registered port."
       title: Client registration settings
     AutomationClientSecret:
       type: object
@@ -4089,6 +4095,13 @@ components:
         document) settings are not exposed by the Automation API and are reset on
         update.
       properties:
+        allowAllToolScopes:
+          type: boolean
+          default: false
+          description: "When true, the gateway grants the MCP tool scopes and the\
+            \ authorization detail types listed on the tools of a protected resource\
+            \ named in the request without checking the application settings. Recommended\
+            \ value is false."
         cibaSettings:
           $ref: "#/components/schemas/AutomationCIBASettings"
         clientRegistrationSettings:
