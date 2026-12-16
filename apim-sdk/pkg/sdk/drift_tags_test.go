@@ -46,11 +46,22 @@ func TestDriftTags_RemoteDefaults(t *testing.T) {
 	assertDriftTags(t, tests)
 }
 
-// GKO sends false for these MCP proxy flags; a state that leaves them out must not drift.
+// GKO sends false for EnableFGA and MatchRequired, and the state may leave them out; GKO leaves FilterToolsList and
+// RequireSubscription out unless true, and the state reports false. Neither must drift.
 func TestDriftTags_McpProxyFalseIsUnset(t *testing.T) {
 	assertDriftTags(t, []driftTag{
 		{AimMcpProxyStudio{}, "EnableFGA", "empty-is-nil"},
 		{AimMcpProxyFlowExecution{}, "MatchRequired", "empty-is-nil"},
+		{AimMcpProxyStudio{}, "FilterToolsList", "empty-is-nil"},
+		{AimMcpProxyOAuth2PlanSecurity{}, "RequireSubscription", "empty-is-nil"},
+	})
+}
+
+// APIM stores the tags of an API as a set: their order never drifts, and a tag added in the Console to a proxy that
+// declares none does.
+func TestDriftTags_McpProxyTags(t *testing.T) {
+	assertDriftTags(t, []driftTag{
+		{AimMcpProxy{}, "Tags", "set:omitted-is-empty"},
 	})
 }
 

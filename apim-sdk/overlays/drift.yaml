@@ -281,6 +281,11 @@ actions:
     update:
       x-oapi-codegen-extra-tags:
         drift: empty-is-nil
+  # APIM stores the tags of an API as a set. A tag added in the Console to a proxy that declares none still drifts.
+  - target: $.components.schemas.AimMcpProxySpec.properties.tags
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: set:omitted-is-empty
   - target: $.components.schemas.AimMcpProxyProxy.properties.upstreamAuth
     update:
       x-oapi-codegen-extra-tags:
@@ -295,6 +300,15 @@ actions:
       x-oapi-codegen-extra-tags:
         drift: empty-is-nil
   - target: $.components.schemas.AimMcpProxyFlowExecution.properties.matchRequired
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: empty-is-nil
+  # GKO sends the flag only when true, and the state always reports it.
+  - target: $.components.schemas.AimMcpProxyStudio.properties.filterToolsList
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: empty-is-nil
+  - target: $.components.schemas.AimMcpProxyOAuth2PlanSecurity.allOf[1].properties.requireSubscription
     update:
       x-oapi-codegen-extra-tags:
         drift: empty-is-nil

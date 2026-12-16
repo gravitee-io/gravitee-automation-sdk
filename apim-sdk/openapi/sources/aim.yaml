@@ -125,10 +125,11 @@ paths:
             description: |
                 Create or update a single-upstream MCP proxy, identified by the `hrid` carried in the body. Re-applying an
                 unchanged spec is a no-op. A first apply creates the proxy and, unless `state` is `STOPPED`, starts it; a
-                later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, the identity
+                later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, `tags`, the identity
                 providers and the plan set — and, while the proxy runs, redeploys it once. The lifecycle converges too: `STARTED`
                 starts a stopped proxy, `STOPPED` stops a running one and keeps later changes stored until the next
-                `STARTED`. Policy flows are owned by the declaration: the proxy's flows and each declared plan's flows are
+                `STARTED`. Sharding tags are owned by the declaration like flows: omitting `tags` removes them. Policy
+                flows are owned by the declaration: the proxy's flows and each declared plan's flows are
                 replaced by the declared ones whenever they differ, and a flow the declaration no longer carries is
                 removed. Identity providers converge by name: a declared provider the proxy does not have is attached
                 as a resource of its API, a declared provider whose configuration differs from the proxy's resource is
@@ -138,12 +139,15 @@ paths:
                 the proxy does not have is created and published, a plan the proxy holds in staging is published, a plan
                 the declaration no longer carries is closed — closing terminates its subscriptions — and a deprecated plan
                 is rejected, as APIM cannot publish it again. `entityId` is fixed at creation, and a plan cannot be changed
-                in place under the same name: declaring a different value is rejected rather than applied. The upstream
-                server is not contacted — the gateway reaches it at runtime.
+                in place under the same name: declaring a different value is rejected rather than applied. The one
+                exception is an OAUTH2 plan's `requireSubscription`, which is written on the published plan in place,
+                keeping the plan and its subscriptions. The upstream server is not contacted — the gateway reaches it at
+                runtime.
                 A `STUDIO` (`mode: STUDIO`) is declared from servers registered under `catalog/mcp-servers`: `studio.tools`
                 names each tool by its server's HRID and runtime name, converges as a set and replaces the studio's tool
                 surface when it changes; `studio.upstreamAuth` converges per server; `studio.enableFGA` inserts or removes
-                the platform's authorization flow. `mode` is fixed at creation.
+                the platform's authorization flow, and `studio.filterToolsList` its tools list filter. `mode` is fixed at
+                creation.
                 Findings that prevent the apply are reported in `errors.severe` with a `400`, and nothing is persisted or
                 destroyed. A dry run performs the same checks. A start or a deploy the gateway side refuses answers `500`
                 with the technical code `gamma.mcp.lifecycle.failed`: the declaration is stored and the next apply retries,
@@ -241,6 +245,7 @@ paths:
                                           security:
                                               type: OAUTH2
                                               provider: keycloak
+                                              requireSubscription: true
                             studio:
                                 summary: A studio exposing two GitHub tools and one Jira tool, with fine-grained authorization
                                 value:
@@ -677,8 +682,8 @@ components:
                 servers, declared under `studio`. Both sit behind the declared plans, which
                 authenticate consumers against the declared identity providers, and run the declared policy flows on the
                 traffic. `mode` and `entityId` are fixed at creation; `name`, `description`, `proxy`,
-                `studio`, `contextPath`, the identity providers, the plan set, the flows and the lifecycle `state` converge
-                on re-apply.
+                `studio`, `contextPath`, `tags`, the identity providers, the plan set, the flows and the lifecycle `state`
+                converge on re-apply.
             properties:
                 hrid:
                     $ref: '#/components/schemas/AimHrid'
@@ -710,6 +715,17 @@ components:
                     description: Context path the gateway serves the proxy on; must be available in the environment
                     examples:
                         - /mcp/github
+                tags:
+                    type: array
+                    description: |
+                        Sharding tags of the proxy's API: only gateways started with one of them deploy the proxy; every
+                        gateway does when omitted. Owned by the declaration: omitting `tags` removes them. A tag that is
+                        not defined in the organization, or that is restricted to groups the caller does not belong to,
+                        is reported in `errors.severe`, on a dry run as on an apply.
+                    items:
+                        type: string
+                    examples:
+                        - - europe
                 mode:
                     $ref: '#/components/schemas/AimMcpProxyMode'
                 proxy:
@@ -769,7 +785,7 @@ components:
                         Plans consumers subscribe to, converged by name: a declared plan the proxy does not have is created
                         and published, a plan the proxy holds in staging is published, a plan the declaration no longer
                         carries is closed — closing terminates its subscriptions — and a plan cannot be changed in place
-                        under the same name. At least one plan is required.
+                        under the same name, except an OAUTH2 plan's `requireSubscription`. At least one plan is required.
                     minItems: 1
                     items:
                         $ref: '#/components/schemas/AimMcpProxyPlan'
@@ -860,6 +876,15 @@ components:
                         `tools`, an alias resolved to the tool it renames; `false` removes it. That flow belongs to the
                         platform: `flows` may not carry an `authz-pep` step themselves, and the state reports the declared
                         flows without it.
+                    default: false
+                filterToolsList:
+                    type: boolean
+                    description: |
+                        Inserts the platform's tools list filter flow, which runs the `authz-list-filter` policy on
+                        `tools/list` so each caller sees only the tools the `authz-pep` policy lets them call; `false`
+                        removes it. Needs `enableFGA`. Like the authorization flow, it belongs to the platform: `flows` may
+                        not carry an `authz-list-filter` step themselves, and the state reports the declared flows
+                        without it.
                     default: false
             required:
                 - tools
@@ -1125,6 +1150,14 @@ components:
                               scopes cannot be registered on the domain and are rejected.
                           items:
                               type: string
+                      requireSubscription:
+                          type: boolean
+                          description: |
+                              Accept only tokens of clients holding an accepted subscription to this plan. Off, any valid
+                              token of the provider reaches the proxy, and the agent kill switch, which pauses subscriptions,
+                              cannot cut an agent at this plan. Unlike the rest of `security`, it changes in place on the
+                              published plan, without closing it.
+                          default: false
                   required:
                       - provider
         AimMcpProxyFlowExecution:
@@ -1403,12 +1436,14 @@ components:
             description: |
                 State of an MCP proxy that has been created or updated, in the shape of its spec. Identity providers are
                 read off the resources of its API and plans off APIM, both sorted by name; `state` is the lifecycle APIM
-                observes; `flows` and each plan's `flows` are read off APIM in stored order, step configurations as
+                observes; `tags` are read off its API, sorted, and are absent when there are none; `flows` and each
+                plan's `flows` are read off APIM in stored order, step configurations as
                 stored, and are absent when there are none; `flowExecution` is reported when it differs from APIM's
                 defaults. For a `STUDIO`, `studio.tools` is read off the stored specification with each tool's
                 `entityId` and sorted by server then tool, `studio.upstreamAuth` off the stored backends without
-                credentials, and `studio.enableFGA` off the API's flows, which `flows` reports without the platform's
-                authorization flow. `tools` lists the same tools in the same order, with their `authPolicyRef`.
+                credentials, and `studio.enableFGA` and `studio.filterToolsList` off the API's flows, which `flows`
+                reports without the platform's authorization flows. `tools` lists the same tools in the same order, with
+                their `authPolicyRef`.
             allOf:
                 - $ref: '#/components/schemas/AimMcpProxySpec'
                 - $ref: '#/components/schemas/AimMcpProxyStatus'
