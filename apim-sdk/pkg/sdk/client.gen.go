@@ -170,10 +170,11 @@ type ClientInterface interface {
 	//
 	// Create or update a single-upstream MCP proxy, identified by the `hrid` carried in the body. Re-applying an
 	// unchanged spec is a no-op. A first apply creates the proxy and, unless `state` is `STOPPED`, starts it; a
-	// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, the identity
+	// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, `tags`, the identity
 	// providers and the plan set — and, while the proxy runs, redeploys it once. The lifecycle converges too: `STARTED`
 	// starts a stopped proxy, `STOPPED` stops a running one and keeps later changes stored until the next
-	// `STARTED`. Policy flows are owned by the declaration: the proxy's flows and each declared plan's flows are
+	// `STARTED`. Sharding tags are owned by the declaration like flows: omitting `tags` removes them. Policy
+	// flows are owned by the declaration: the proxy's flows and each declared plan's flows are
 	// replaced by the declared ones whenever they differ, and a flow the declaration no longer carries is
 	// removed. Identity providers converge by name: a declared provider the proxy does not have is attached
 	// as a resource of its API, a declared provider whose configuration differs from the proxy's resource is
@@ -183,12 +184,15 @@ type ClientInterface interface {
 	// the proxy does not have is created and published, a plan the proxy holds in staging is published, a plan
 	// the declaration no longer carries is closed — closing terminates its subscriptions — and a deprecated plan
 	// is rejected, as APIM cannot publish it again. `entityId` is fixed at creation, and a plan cannot be changed
-	// in place under the same name: declaring a different value is rejected rather than applied. The upstream
-	// server is not contacted — the gateway reaches it at runtime.
+	// in place under the same name: declaring a different value is rejected rather than applied. The one
+	// exception is an OAUTH2 plan's `requireSubscription`, which is written on the published plan in place,
+	// keeping the plan and its subscriptions. The upstream server is not contacted — the gateway reaches it at
+	// runtime.
 	// A `STUDIO` (`mode: STUDIO`) is declared from servers registered under `catalog/mcp-servers`: `studio.tools`
 	// names each tool by its server's HRID and runtime name, converges as a set and replaces the studio's tool
 	// surface when it changes; `studio.upstreamAuth` converges per server; `studio.enableFGA` inserts or removes
-	// the platform's authorization flow. `mode` is fixed at creation.
+	// the platform's authorization flow, and `studio.filterToolsList` its tools list filter. `mode` is fixed at
+	// creation.
 	// Findings that prevent the apply are reported in `errors.severe` with a `400`, and nothing is persisted or
 	// destroyed. A dry run performs the same checks. A start or a deploy the gateway side refuses answers `500`
 	// with the technical code `gamma.mcp.lifecycle.failed`: the declaration is stored and the next apply retries,
@@ -203,10 +207,11 @@ type ClientInterface interface {
 	//
 	// Create or update a single-upstream MCP proxy, identified by the `hrid` carried in the body. Re-applying an
 	// unchanged spec is a no-op. A first apply creates the proxy and, unless `state` is `STOPPED`, starts it; a
-	// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, the identity
+	// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, `tags`, the identity
 	// providers and the plan set — and, while the proxy runs, redeploys it once. The lifecycle converges too: `STARTED`
 	// starts a stopped proxy, `STOPPED` stops a running one and keeps later changes stored until the next
-	// `STARTED`. Policy flows are owned by the declaration: the proxy's flows and each declared plan's flows are
+	// `STARTED`. Sharding tags are owned by the declaration like flows: omitting `tags` removes them. Policy
+	// flows are owned by the declaration: the proxy's flows and each declared plan's flows are
 	// replaced by the declared ones whenever they differ, and a flow the declaration no longer carries is
 	// removed. Identity providers converge by name: a declared provider the proxy does not have is attached
 	// as a resource of its API, a declared provider whose configuration differs from the proxy's resource is
@@ -216,12 +221,15 @@ type ClientInterface interface {
 	// the proxy does not have is created and published, a plan the proxy holds in staging is published, a plan
 	// the declaration no longer carries is closed — closing terminates its subscriptions — and a deprecated plan
 	// is rejected, as APIM cannot publish it again. `entityId` is fixed at creation, and a plan cannot be changed
-	// in place under the same name: declaring a different value is rejected rather than applied. The upstream
-	// server is not contacted — the gateway reaches it at runtime.
+	// in place under the same name: declaring a different value is rejected rather than applied. The one
+	// exception is an OAUTH2 plan's `requireSubscription`, which is written on the published plan in place,
+	// keeping the plan and its subscriptions. The upstream server is not contacted — the gateway reaches it at
+	// runtime.
 	// A `STUDIO` (`mode: STUDIO`) is declared from servers registered under `catalog/mcp-servers`: `studio.tools`
 	// names each tool by its server's HRID and runtime name, converges as a set and replaces the studio's tool
 	// surface when it changes; `studio.upstreamAuth` converges per server; `studio.enableFGA` inserts or removes
-	// the platform's authorization flow. `mode` is fixed at creation.
+	// the platform's authorization flow, and `studio.filterToolsList` its tools list filter. `mode` is fixed at
+	// creation.
 	// Findings that prevent the apply are reported in `errors.severe` with a `400`, and nothing is persisted or
 	// destroyed. A dry run performs the same checks. A start or a deploy the gateway side refuses answers `500`
 	// with the technical code `gamma.mcp.lifecycle.failed`: the declaration is stored and the next apply retries,
@@ -1045,10 +1053,11 @@ func (c *Client) GetAimCatalogMcpServer(ctx context.Context, hrid AimHridParam, 
 //
 // Create or update a single-upstream MCP proxy, identified by the `hrid` carried in the body. Re-applying an
 // unchanged spec is a no-op. A first apply creates the proxy and, unless `state` is `STOPPED`, starts it; a
-// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, the identity
+// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, `tags`, the identity
 // providers and the plan set — and, while the proxy runs, redeploys it once. The lifecycle converges too: `STARTED`
 // starts a stopped proxy, `STOPPED` stops a running one and keeps later changes stored until the next
-// `STARTED`. Policy flows are owned by the declaration: the proxy's flows and each declared plan's flows are
+// `STARTED`. Sharding tags are owned by the declaration like flows: omitting `tags` removes them. Policy
+// flows are owned by the declaration: the proxy's flows and each declared plan's flows are
 // replaced by the declared ones whenever they differ, and a flow the declaration no longer carries is
 // removed. Identity providers converge by name: a declared provider the proxy does not have is attached
 // as a resource of its API, a declared provider whose configuration differs from the proxy's resource is
@@ -1058,12 +1067,15 @@ func (c *Client) GetAimCatalogMcpServer(ctx context.Context, hrid AimHridParam, 
 // the proxy does not have is created and published, a plan the proxy holds in staging is published, a plan
 // the declaration no longer carries is closed — closing terminates its subscriptions — and a deprecated plan
 // is rejected, as APIM cannot publish it again. `entityId` is fixed at creation, and a plan cannot be changed
-// in place under the same name: declaring a different value is rejected rather than applied. The upstream
-// server is not contacted — the gateway reaches it at runtime.
+// in place under the same name: declaring a different value is rejected rather than applied. The one
+// exception is an OAUTH2 plan's `requireSubscription`, which is written on the published plan in place,
+// keeping the plan and its subscriptions. The upstream server is not contacted — the gateway reaches it at
+// runtime.
 // A `STUDIO` (`mode: STUDIO`) is declared from servers registered under `catalog/mcp-servers`: `studio.tools`
 // names each tool by its server's HRID and runtime name, converges as a set and replaces the studio's tool
 // surface when it changes; `studio.upstreamAuth` converges per server; `studio.enableFGA` inserts or removes
-// the platform's authorization flow. `mode` is fixed at creation.
+// the platform's authorization flow, and `studio.filterToolsList` its tools list filter. `mode` is fixed at
+// creation.
 // Findings that prevent the apply are reported in `errors.severe` with a `400`, and nothing is persisted or
 // destroyed. A dry run performs the same checks. A start or a deploy the gateway side refuses answers `500`
 // with the technical code `gamma.mcp.lifecycle.failed`: the declaration is stored and the next apply retries,
@@ -1088,10 +1100,11 @@ func (c *Client) UpsertAimMcpProxyWithBody(ctx context.Context, params *UpsertAi
 //
 // Create or update a single-upstream MCP proxy, identified by the `hrid` carried in the body. Re-applying an
 // unchanged spec is a no-op. A first apply creates the proxy and, unless `state` is `STOPPED`, starts it; a
-// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, the identity
+// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, `tags`, the identity
 // providers and the plan set — and, while the proxy runs, redeploys it once. The lifecycle converges too: `STARTED`
 // starts a stopped proxy, `STOPPED` stops a running one and keeps later changes stored until the next
-// `STARTED`. Policy flows are owned by the declaration: the proxy's flows and each declared plan's flows are
+// `STARTED`. Sharding tags are owned by the declaration like flows: omitting `tags` removes them. Policy
+// flows are owned by the declaration: the proxy's flows and each declared plan's flows are
 // replaced by the declared ones whenever they differ, and a flow the declaration no longer carries is
 // removed. Identity providers converge by name: a declared provider the proxy does not have is attached
 // as a resource of its API, a declared provider whose configuration differs from the proxy's resource is
@@ -1101,12 +1114,15 @@ func (c *Client) UpsertAimMcpProxyWithBody(ctx context.Context, params *UpsertAi
 // the proxy does not have is created and published, a plan the proxy holds in staging is published, a plan
 // the declaration no longer carries is closed — closing terminates its subscriptions — and a deprecated plan
 // is rejected, as APIM cannot publish it again. `entityId` is fixed at creation, and a plan cannot be changed
-// in place under the same name: declaring a different value is rejected rather than applied. The upstream
-// server is not contacted — the gateway reaches it at runtime.
+// in place under the same name: declaring a different value is rejected rather than applied. The one
+// exception is an OAUTH2 plan's `requireSubscription`, which is written on the published plan in place,
+// keeping the plan and its subscriptions. The upstream server is not contacted — the gateway reaches it at
+// runtime.
 // A `STUDIO` (`mode: STUDIO`) is declared from servers registered under `catalog/mcp-servers`: `studio.tools`
 // names each tool by its server's HRID and runtime name, converges as a set and replaces the studio's tool
 // surface when it changes; `studio.upstreamAuth` converges per server; `studio.enableFGA` inserts or removes
-// the platform's authorization flow. `mode` is fixed at creation.
+// the platform's authorization flow, and `studio.filterToolsList` its tools list filter. `mode` is fixed at
+// creation.
 // Findings that prevent the apply are reported in `errors.severe` with a `400`, and nothing is persisted or
 // destroyed. A dry run performs the same checks. A start or a deploy the gateway side refuses answers `500`
 // with the technical code `gamma.mcp.lifecycle.failed`: the declaration is stored and the next apply retries,
@@ -5902,10 +5918,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Create or update a single-upstream MCP proxy, identified by the `hrid` carried in the body. Re-applying an
 	// unchanged spec is a no-op. A first apply creates the proxy and, unless `state` is `STOPPED`, starts it; a
-	// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, the identity
+	// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, `tags`, the identity
 	// providers and the plan set — and, while the proxy runs, redeploys it once. The lifecycle converges too: `STARTED`
 	// starts a stopped proxy, `STOPPED` stops a running one and keeps later changes stored until the next
-	// `STARTED`. Policy flows are owned by the declaration: the proxy's flows and each declared plan's flows are
+	// `STARTED`. Sharding tags are owned by the declaration like flows: omitting `tags` removes them. Policy
+	// flows are owned by the declaration: the proxy's flows and each declared plan's flows are
 	// replaced by the declared ones whenever they differ, and a flow the declaration no longer carries is
 	// removed. Identity providers converge by name: a declared provider the proxy does not have is attached
 	// as a resource of its API, a declared provider whose configuration differs from the proxy's resource is
@@ -5915,12 +5932,15 @@ type ClientWithResponsesInterface interface {
 	// the proxy does not have is created and published, a plan the proxy holds in staging is published, a plan
 	// the declaration no longer carries is closed — closing terminates its subscriptions — and a deprecated plan
 	// is rejected, as APIM cannot publish it again. `entityId` is fixed at creation, and a plan cannot be changed
-	// in place under the same name: declaring a different value is rejected rather than applied. The upstream
-	// server is not contacted — the gateway reaches it at runtime.
+	// in place under the same name: declaring a different value is rejected rather than applied. The one
+	// exception is an OAUTH2 plan's `requireSubscription`, which is written on the published plan in place,
+	// keeping the plan and its subscriptions. The upstream server is not contacted — the gateway reaches it at
+	// runtime.
 	// A `STUDIO` (`mode: STUDIO`) is declared from servers registered under `catalog/mcp-servers`: `studio.tools`
 	// names each tool by its server's HRID and runtime name, converges as a set and replaces the studio's tool
 	// surface when it changes; `studio.upstreamAuth` converges per server; `studio.enableFGA` inserts or removes
-	// the platform's authorization flow. `mode` is fixed at creation.
+	// the platform's authorization flow, and `studio.filterToolsList` its tools list filter. `mode` is fixed at
+	// creation.
 	// Findings that prevent the apply are reported in `errors.severe` with a `400`, and nothing is persisted or
 	// destroyed. A dry run performs the same checks. A start or a deploy the gateway side refuses answers `500`
 	// with the technical code `gamma.mcp.lifecycle.failed`: the declaration is stored and the next apply retries,
@@ -5935,10 +5955,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Create or update a single-upstream MCP proxy, identified by the `hrid` carried in the body. Re-applying an
 	// unchanged spec is a no-op. A first apply creates the proxy and, unless `state` is `STOPPED`, starts it; a
-	// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, the identity
+	// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, `tags`, the identity
 	// providers and the plan set — and, while the proxy runs, redeploys it once. The lifecycle converges too: `STARTED`
 	// starts a stopped proxy, `STOPPED` stops a running one and keeps later changes stored until the next
-	// `STARTED`. Policy flows are owned by the declaration: the proxy's flows and each declared plan's flows are
+	// `STARTED`. Sharding tags are owned by the declaration like flows: omitting `tags` removes them. Policy
+	// flows are owned by the declaration: the proxy's flows and each declared plan's flows are
 	// replaced by the declared ones whenever they differ, and a flow the declaration no longer carries is
 	// removed. Identity providers converge by name: a declared provider the proxy does not have is attached
 	// as a resource of its API, a declared provider whose configuration differs from the proxy's resource is
@@ -5948,12 +5969,15 @@ type ClientWithResponsesInterface interface {
 	// the proxy does not have is created and published, a plan the proxy holds in staging is published, a plan
 	// the declaration no longer carries is closed — closing terminates its subscriptions — and a deprecated plan
 	// is rejected, as APIM cannot publish it again. `entityId` is fixed at creation, and a plan cannot be changed
-	// in place under the same name: declaring a different value is rejected rather than applied. The upstream
-	// server is not contacted — the gateway reaches it at runtime.
+	// in place under the same name: declaring a different value is rejected rather than applied. The one
+	// exception is an OAUTH2 plan's `requireSubscription`, which is written on the published plan in place,
+	// keeping the plan and its subscriptions. The upstream server is not contacted — the gateway reaches it at
+	// runtime.
 	// A `STUDIO` (`mode: STUDIO`) is declared from servers registered under `catalog/mcp-servers`: `studio.tools`
 	// names each tool by its server's HRID and runtime name, converges as a set and replaces the studio's tool
 	// surface when it changes; `studio.upstreamAuth` converges per server; `studio.enableFGA` inserts or removes
-	// the platform's authorization flow. `mode` is fixed at creation.
+	// the platform's authorization flow, and `studio.filterToolsList` its tools list filter. `mode` is fixed at
+	// creation.
 	// Findings that prevent the apply are reported in `errors.severe` with a `400`, and nothing is persisted or
 	// destroyed. A dry run performs the same checks. A start or a deploy the gateway side refuses answers `500`
 	// with the technical code `gamma.mcp.lifecycle.failed`: the declaration is stored and the next apply retries,
@@ -10749,10 +10773,11 @@ func (c *ClientWithResponses) GetAimCatalogMcpServerWithResponse(ctx context.Con
 //
 // Create or update a single-upstream MCP proxy, identified by the `hrid` carried in the body. Re-applying an
 // unchanged spec is a no-op. A first apply creates the proxy and, unless `state` is `STOPPED`, starts it; a
-// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, the identity
+// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, `tags`, the identity
 // providers and the plan set — and, while the proxy runs, redeploys it once. The lifecycle converges too: `STARTED`
 // starts a stopped proxy, `STOPPED` stops a running one and keeps later changes stored until the next
-// `STARTED`. Policy flows are owned by the declaration: the proxy's flows and each declared plan's flows are
+// `STARTED`. Sharding tags are owned by the declaration like flows: omitting `tags` removes them. Policy
+// flows are owned by the declaration: the proxy's flows and each declared plan's flows are
 // replaced by the declared ones whenever they differ, and a flow the declaration no longer carries is
 // removed. Identity providers converge by name: a declared provider the proxy does not have is attached
 // as a resource of its API, a declared provider whose configuration differs from the proxy's resource is
@@ -10762,12 +10787,15 @@ func (c *ClientWithResponses) GetAimCatalogMcpServerWithResponse(ctx context.Con
 // the proxy does not have is created and published, a plan the proxy holds in staging is published, a plan
 // the declaration no longer carries is closed — closing terminates its subscriptions — and a deprecated plan
 // is rejected, as APIM cannot publish it again. `entityId` is fixed at creation, and a plan cannot be changed
-// in place under the same name: declaring a different value is rejected rather than applied. The upstream
-// server is not contacted — the gateway reaches it at runtime.
+// in place under the same name: declaring a different value is rejected rather than applied. The one
+// exception is an OAUTH2 plan's `requireSubscription`, which is written on the published plan in place,
+// keeping the plan and its subscriptions. The upstream server is not contacted — the gateway reaches it at
+// runtime.
 // A `STUDIO` (`mode: STUDIO`) is declared from servers registered under `catalog/mcp-servers`: `studio.tools`
 // names each tool by its server's HRID and runtime name, converges as a set and replaces the studio's tool
 // surface when it changes; `studio.upstreamAuth` converges per server; `studio.enableFGA` inserts or removes
-// the platform's authorization flow. `mode` is fixed at creation.
+// the platform's authorization flow, and `studio.filterToolsList` its tools list filter. `mode` is fixed at
+// creation.
 // Findings that prevent the apply are reported in `errors.severe` with a `400`, and nothing is persisted or
 // destroyed. A dry run performs the same checks. A start or a deploy the gateway side refuses answers `500`
 // with the technical code `gamma.mcp.lifecycle.failed`: the declaration is stored and the next apply retries,
@@ -10788,10 +10816,11 @@ func (c *ClientWithResponses) UpsertAimMcpProxyWithBodyWithResponse(ctx context.
 //
 // Create or update a single-upstream MCP proxy, identified by the `hrid` carried in the body. Re-applying an
 // unchanged spec is a no-op. A first apply creates the proxy and, unless `state` is `STOPPED`, starts it; a
-// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, the identity
+// later apply converges the mutable parts — `name`, `description`, `proxy`, `contextPath`, `tags`, the identity
 // providers and the plan set — and, while the proxy runs, redeploys it once. The lifecycle converges too: `STARTED`
 // starts a stopped proxy, `STOPPED` stops a running one and keeps later changes stored until the next
-// `STARTED`. Policy flows are owned by the declaration: the proxy's flows and each declared plan's flows are
+// `STARTED`. Sharding tags are owned by the declaration like flows: omitting `tags` removes them. Policy
+// flows are owned by the declaration: the proxy's flows and each declared plan's flows are
 // replaced by the declared ones whenever they differ, and a flow the declaration no longer carries is
 // removed. Identity providers converge by name: a declared provider the proxy does not have is attached
 // as a resource of its API, a declared provider whose configuration differs from the proxy's resource is
@@ -10801,12 +10830,15 @@ func (c *ClientWithResponses) UpsertAimMcpProxyWithBodyWithResponse(ctx context.
 // the proxy does not have is created and published, a plan the proxy holds in staging is published, a plan
 // the declaration no longer carries is closed — closing terminates its subscriptions — and a deprecated plan
 // is rejected, as APIM cannot publish it again. `entityId` is fixed at creation, and a plan cannot be changed
-// in place under the same name: declaring a different value is rejected rather than applied. The upstream
-// server is not contacted — the gateway reaches it at runtime.
+// in place under the same name: declaring a different value is rejected rather than applied. The one
+// exception is an OAUTH2 plan's `requireSubscription`, which is written on the published plan in place,
+// keeping the plan and its subscriptions. The upstream server is not contacted — the gateway reaches it at
+// runtime.
 // A `STUDIO` (`mode: STUDIO`) is declared from servers registered under `catalog/mcp-servers`: `studio.tools`
 // names each tool by its server's HRID and runtime name, converges as a set and replaces the studio's tool
 // surface when it changes; `studio.upstreamAuth` converges per server; `studio.enableFGA` inserts or removes
-// the platform's authorization flow. `mode` is fixed at creation.
+// the platform's authorization flow, and `studio.filterToolsList` its tools list filter. `mode` is fixed at
+// creation.
 // Findings that prevent the apply are reported in `errors.severe` with a `400`, and nothing is persisted or
 // destroyed. A dry run performs the same checks. A start or a deploy the gateway side refuses answers `500`
 // with the technical code `gamma.mcp.lifecycle.failed`: the declaration is stored and the next apply retries,

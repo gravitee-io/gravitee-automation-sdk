@@ -2671,6 +2671,12 @@ type AimMcpProxyOAuth2PlanSecurity struct {
 	// Examples: am
 	Provider string `json:"provider"`
 
+	// RequireSubscription Accept only tokens of clients holding an accepted subscription to this plan. Off, any valid
+	// token of the provider reaches the proxy, and the agent kill switch, which pauses subscriptions,
+	// cannot cut an agent at this plan. Unlike the rest of `security`, it changes in place on the
+	// published plan, without closing it.
+	RequireSubscription *bool `drift:"empty-is-nil" json:"requireSubscription,omitempty"`
+
 	// Scopes Scopes required on top of the standard MCP scopes; accepted on a `GRAVITEE_AM` provider only, since
 	// the gateway checks them against the Access Management domain. On a plan added after creation the
 	// scopes cannot be registered on the domain and are rejected.
@@ -2682,6 +2688,9 @@ type AimMcpProxyOAuth2PlanSecurity struct {
 
 // WithDefaults returns a copy of AimMcpProxyOAuth2PlanSecurity with unset fields set to their OpenAPI defaults.
 func (v AimMcpProxyOAuth2PlanSecurity) WithDefaults() AimMcpProxyOAuth2PlanSecurity {
+	if v.RequireSubscription == nil {
+		v.RequireSubscription = new(bool(false))
+	}
 	return v
 }
 
@@ -2789,8 +2798,8 @@ func (v AimMcpProxyProxy) WithDefaults() AimMcpProxyProxy {
 // servers, declared under `studio`. Both sit behind the declared plans, which
 // authenticate consumers against the declared identity providers, and run the declared policy flows on the
 // traffic. `mode` and `entityId` are fixed at creation; `name`, `description`, `proxy`,
-// `studio`, `contextPath`, the identity providers, the plan set, the flows and the lifecycle `state` converge
-// on re-apply.
+// `studio`, `contextPath`, `tags`, the identity providers, the plan set, the flows and the lifecycle `state`
+// converge on re-apply.
 type AimMcpProxySpec = AimMcpProxy
 
 // AimMcpProxy Specification of an MCP proxy. In `PROXY` mode the gateway exposes one upstream MCP server, declared under
@@ -2798,8 +2807,8 @@ type AimMcpProxySpec = AimMcpProxy
 // servers, declared under `studio`. Both sit behind the declared plans, which
 // authenticate consumers against the declared identity providers, and run the declared policy flows on the
 // traffic. `mode` and `entityId` are fixed at creation; `name`, `description`, `proxy`,
-// `studio`, `contextPath`, the identity providers, the plan set, the flows and the lifecycle `state` converge
-// on re-apply.
+// `studio`, `contextPath`, `tags`, the identity providers, the plan set, the flows and the lifecycle `state`
+// converge on re-apply.
 type AimMcpProxy struct {
 	// ContextPath Context path the gateway serves the proxy on; must be available in the environment
 	//
@@ -2868,7 +2877,7 @@ type AimMcpProxy struct {
 	// Plans Plans consumers subscribe to, converged by name: a declared plan the proxy does not have is created
 	// and published, a plan the proxy holds in staging is published, a plan the declaration no longer
 	// carries is closed — closing terminates its subscriptions — and a plan cannot be changed in place
-	// under the same name. At least one plan is required.
+	// under the same name, except an OAUTH2 plan's `requireSubscription`. At least one plan is required.
 	//
 	//
 	// Examples: [{"name":"gold","security":{"source":"HEADER","type":"API_KEY"}}]
@@ -2891,6 +2900,15 @@ type AimMcpProxy struct {
 	// tool calls. Tools converge as a set — adding, removing or re-aliasing one replaces the studio's tool
 	// surface — and `upstreamAuth` converges per server.
 	Studio *AimMcpProxyStudio `drift:"empty-is-nil" json:"studio,omitempty"`
+
+	// Tags Sharding tags of the proxy's API: only gateways started with one of them deploy the proxy; every
+	// gateway does when omitted. Owned by the declaration: omitting `tags` removes them. A tag that is
+	// not defined in the organization, or that is restricted to groups the caller does not belong to,
+	// is reported in `errors.severe`, on a dry run as on an apply.
+	//
+	//
+	// Examples: ["europe"]
+	Tags []string `drift:"set:omitted-is-empty" json:"tags,omitempty"`
 }
 
 // WithDefaults returns a copy of AimMcpProxy with unset fields set to their OpenAPI defaults.
@@ -2929,12 +2947,14 @@ func (v AimMcpProxy) WithDefaults() AimMcpProxy {
 
 // AimMcpProxyState State of an MCP proxy that has been created or updated, in the shape of its spec. Identity providers are
 // read off the resources of its API and plans off APIM, both sorted by name; `state` is the lifecycle APIM
-// observes; `flows` and each plan's `flows` are read off APIM in stored order, step configurations as
+// observes; `tags` are read off its API, sorted, and are absent when there are none; `flows` and each
+// plan's `flows` are read off APIM in stored order, step configurations as
 // stored, and are absent when there are none; `flowExecution` is reported when it differs from APIM's
 // defaults. For a `STUDIO`, `studio.tools` is read off the stored specification with each tool's
 // `entityId` and sorted by server then tool, `studio.upstreamAuth` off the stored backends without
-// credentials, and `studio.enableFGA` off the API's flows, which `flows` reports without the platform's
-// authorization flow. `tools` lists the same tools in the same order, with their `authPolicyRef`.
+// credentials, and `studio.enableFGA` and `studio.filterToolsList` off the API's flows, which `flows`
+// reports without the platform's authorization flows. `tools` lists the same tools in the same order, with
+// their `authPolicyRef`.
 type AimMcpProxyState struct {
 	// ContextPath Context path the gateway serves the proxy on; must be available in the environment
 	//
@@ -3015,7 +3035,7 @@ type AimMcpProxyState struct {
 	// Plans Plans consumers subscribe to, converged by name: a declared plan the proxy does not have is created
 	// and published, a plan the proxy holds in staging is published, a plan the declaration no longer
 	// carries is closed — closing terminates its subscriptions — and a plan cannot be changed in place
-	// under the same name. At least one plan is required.
+	// under the same name, except an OAUTH2 plan's `requireSubscription`. At least one plan is required.
 	//
 	//
 	// Examples: [{"name":"gold","security":{"source":"HEADER","type":"API_KEY"}}]
@@ -3038,6 +3058,15 @@ type AimMcpProxyState struct {
 	// tool calls. Tools converge as a set — adding, removing or re-aliasing one replaces the studio's tool
 	// surface — and `upstreamAuth` converges per server.
 	Studio *AimMcpProxyStudio `drift:"empty-is-nil" json:"studio,omitempty"`
+
+	// Tags Sharding tags of the proxy's API: only gateways started with one of them deploy the proxy; every
+	// gateway does when omitted. Owned by the declaration: omitting `tags` removes them. A tag that is
+	// not defined in the organization, or that is restricted to groups the caller does not belong to,
+	// is reported in `errors.severe`, on a dry run as on an apply.
+	//
+	//
+	// Examples: ["europe"]
+	Tags []string `drift:"set:omitted-is-empty" json:"tags,omitempty"`
 
 	// Tools For a `STUDIO`, the tools it exposes, in the order of `studio.tools`, each with the identifiers the
 	// platform derives for it. Absent for a `PROXY`.
@@ -3107,6 +3136,7 @@ func (s AimMcpProxyState) Spec() AimMcpProxy {
 		Proxy:             s.Proxy,
 		State:             s.State,
 		Studio:            s.Studio,
+		Tags:              s.Tags,
 	}
 	if c, ok := any(&spec).(interface{ clearReadOnly() }); ok {
 		c.clearReadOnly()
@@ -3161,6 +3191,13 @@ type AimMcpProxyStudio struct {
 	// flows without it.
 	EnableFGA *bool `drift:"empty-is-nil" json:"enableFGA,omitempty"`
 
+	// FilterToolsList Inserts the platform's tools list filter flow, which runs the `authz-list-filter` policy on
+	// `tools/list` so each caller sees only the tools the `authz-pep` policy lets them call; `false`
+	// removes it. Needs `enableFGA`. Like the authorization flow, it belongs to the platform: `flows` may
+	// not carry an `authz-list-filter` step themselves, and the state reports the declared flows
+	// without it.
+	FilterToolsList *bool `drift:"empty-is-nil" json:"filterToolsList,omitempty"`
+
 	// Tools The tools the studio exposes, each named by the catalog server it comes from and its runtime name.
 	// Every server named here needs an `upstreamAuth` entry. On a studio created with a `GRAVITEE_AM`
 	// provider, a tool added after creation is served but not registered as a scope on the Access
@@ -3179,6 +3216,9 @@ type AimMcpProxyStudio struct {
 func (v AimMcpProxyStudio) WithDefaults() AimMcpProxyStudio {
 	if v.EnableFGA == nil {
 		v.EnableFGA = new(bool(false))
+	}
+	if v.FilterToolsList == nil {
+		v.FilterToolsList = new(bool(false))
 	}
 	if v.Tools != nil {
 		items := make([]AimMcpProxyStudioTool, len(v.Tools))

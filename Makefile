@@ -13,7 +13,7 @@ APIM_OAS_BRANCH ?= master
 APIM_OAS_URL := repos/gravitee-io/gravitee-api-management/contents/gravitee-apim-rest-api/gravitee-apim-rest-api-automation/gravitee-apim-rest-api-automation-rest/src/main/resources/open-api.yaml?ref=$(APIM_OAS_BRANCH)
 APIM_OAS_FILE := apim-sdk/openapi/sources/apim.yaml
 
-AIM_OAS_REF ?= 5.1.8
+AIM_OAS_REF ?= 6.3.0
 AIM_OAS_FILE := apim-sdk/openapi/sources/aim.yaml
 
 AUTHZ_OAS_REF ?= 3.23.4
