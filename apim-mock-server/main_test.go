@@ -15,7 +15,11 @@
 package main
 
 import (
+	"context"
+	"fmt"
+	"net"
 	"testing"
+	"time"
 
 	"github.com/gravitee-io/gravitee-automation-sdk/apim-mock-server/server"
 	"github.com/stretchr/testify/assert"
@@ -24,6 +28,10 @@ import (
 
 func TestCommand_DefaultFlags(t *testing.T) {
 	cmd := newCommand()
+
+	host, err := cmd.Flags().GetString("host")
+	require.NoError(t, err)
+	assert.Equal(t, "127.0.0.1", host, "only the local machine reaches the mock by default")
 
 	port, err := cmd.Flags().GetInt("port")
 	require.NoError(t, err)
@@ -41,8 +49,12 @@ func TestCommand_DefaultFlags(t *testing.T) {
 func TestCommand_ParseFlags(t *testing.T) {
 	cmd := newCommand()
 
-	err := cmd.ParseFlags([]string{"--port", "9090", "--base-path", "/api", "--dry-run-reject"})
+	err := cmd.ParseFlags([]string{"--host", "0.0.0.0", "--port", "9090", "--base-path", "/api", "--dry-run-reject"})
 	require.NoError(t, err)
+
+	host, err := cmd.Flags().GetString("host")
+	require.NoError(t, err)
+	assert.Equal(t, "0.0.0.0", host)
 
 	port, err := cmd.Flags().GetInt("port")
 	require.NoError(t, err)
@@ -55,4 +67,59 @@ func TestCommand_ParseFlags(t *testing.T) {
 	dryRunReject, err := cmd.Flags().GetBool("dry-run-reject")
 	require.NoError(t, err)
 	assert.True(t, dryRunReject)
+}
+
+func TestServe_ListensOnTheGivenHostOnly(t *testing.T) {
+	external := nonLoopbackIPv4(t)
+	port := freePort(t)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() { done <- serve(ctx, "127.0.0.1", port, server.BasePath, nil, false) }()
+
+	assert.Eventually(t, func() bool {
+		conn, err := net.Dial("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+		if err != nil {
+			return false
+		}
+		conn.Close()
+		return true
+	}, 5*time.Second, 20*time.Millisecond)
+
+	conn, err := net.DialTimeout("tcp", net.JoinHostPort(external, fmt.Sprint(port)), time.Second)
+	if err == nil {
+		conn.Close()
+	}
+	assert.Error(t, err, "the mock must not answer on %s", external)
+
+	cancel()
+	require.NoError(t, <-done)
+}
+
+func TestServe_RefusesAnInvalidHost(t *testing.T) {
+	err := serve(t.Context(), "256.0.0.1", freePort(t), server.BasePath, nil, false)
+	assert.Error(t, err)
+}
+
+func freePort(t *testing.T) int {
+	t.Helper()
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	port := listener.Addr().(*net.TCPAddr).Port
+	require.NoError(t, listener.Close())
+	return port
+}
+
+// nonLoopbackIPv4 returns an address of this machine that other hosts could reach.
+func nonLoopbackIPv4(t *testing.T) string {
+	t.Helper()
+	addrs, err := net.InterfaceAddrs()
+	require.NoError(t, err)
+	for _, addr := range addrs {
+		if ipNet, ok := addr.(*net.IPNet); ok && !ipNet.IP.IsLoopback() && ipNet.IP.To4() != nil {
+			return ipNet.IP.String()
+		}
+	}
+	t.Skip("no non-loopback IPv4 address")
+	return ""
 }

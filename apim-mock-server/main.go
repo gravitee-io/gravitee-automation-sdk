@@ -17,11 +17,12 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 
 	"github.com/gravitee-io/gravitee-automation-sdk/apim-mock-server/server"
@@ -39,6 +40,7 @@ func main() {
 }
 
 func newCommand() *cobra.Command {
+	var host string
 	var port int
 	var basePath string
 	var authFile string
@@ -57,10 +59,11 @@ func newCommand() *cobra.Command {
 				}
 				reg = auth.NewRegistry(*cfg, basePath)
 			}
-			return serve(cmd.Context(), port, basePath, reg, dryRunReject)
+			return serve(cmd.Context(), host, port, basePath, reg, dryRunReject)
 		},
 	}
 
+	cmd.Flags().StringVar(&host, "host", "127.0.0.1", "Listen address; 0.0.0.0 to accept connections from other hosts or containers")
 	cmd.Flags().IntVar(&port, "port", 8080, "HTTP listen port")
 	cmd.Flags().StringVar(&basePath, "base-path", server.BasePath, "API base path")
 	cmd.Flags().StringVar(&authFile, "auth-file", "", "Path to auth config YAML (optional)")
@@ -70,17 +73,19 @@ func newCommand() *cobra.Command {
 	return cmd
 }
 
-func serve(ctx context.Context, port int, basePath string, reg *auth.Registry, dryRunReject bool) error {
+func serve(ctx context.Context, host string, port int, basePath string, reg *auth.Registry, dryRunReject bool) error {
 	handler := server.NewWithPath(server.NewMockAPIM(dryRunReject), basePath, reg)
-	srv := &http.Server{
-		Addr:    fmt.Sprintf(":%d", port),
-		Handler: handler,
+	listener, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
+	if err != nil {
+		return err
 	}
+	srv := &http.Server{Handler: handler}
 
 	errCh := make(chan error, 1)
 	go func() {
-		log.Printf("APIM mock server listening on http://localhost:%d%s", port, basePath)
-		errCh <- srv.ListenAndServe()
+		url := "http://" + listener.Addr().String()
+		log.Printf("APIM mock server listening on %s%s", url, basePath)
+		errCh <- srv.Serve(listener)
 	}()
 
 	select {
