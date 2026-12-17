@@ -54,10 +54,12 @@ Not an API reference — generated methods and models live in `am-sdk/pkg/sdk`.
 go run ./am-mock-server --port 8080
 go run ./am-mock-server --auth-file am-mock-server/examples/auth.yaml
 go run ./am-mock-server --dry-run-reject
+go run ./am-mock-server --host 0.0.0.0
 ```
 
 | Flag | Default | Description |
 |------|---------|-------------|
+| `--host` | `127.0.0.1` | Listen address. `0.0.0.0` accepts connections from other hosts, e.g. when the mock runs in a container |
 | `--port` | `8080` | HTTP listen port |
 | `--base-path` | `/automation` | API base path |
 | `--auth-file` | | Auth YAML (optional). Sample: `am-mock-server/examples/auth.yaml` |
@@ -185,10 +187,12 @@ tag. To move one:
 go run ./apim-mock-server --port 8080
 go run ./apim-mock-server --auth-file apim-mock-server/examples/auth.yaml
 go run ./apim-mock-server --dry-run-reject
+go run ./apim-mock-server --host 0.0.0.0
 ```
 
 | Flag | Default | Description |
 |------|---------|-------------|
+| `--host` | `127.0.0.1` | Listen address. `0.0.0.0` accepts connections from other hosts, e.g. when the mock runs in a container |
 | `--port` | `8080` | HTTP listen port |
 | `--base-path` | `/automation` | API base path |
 | `--auth-file` | | Auth YAML (optional). Sample: `apim-mock-server/examples/auth.yaml` |
