@@ -15,9 +15,9 @@
 # Every OAS is read through the GitHub API with a token, so a source repository turning private (as
 # gravitee-access-management did) keeps working. The token lives in Keeper, which only CircleCI can reach, so every
 # OAS check runs here. On pull requests, GitHub Actions triggers them (trigger=check_oas, verify_aim_oas or
-# verify_authz_oas, hack/scripts/verify-oas.mjs), as terraform-provider-apim does. The pipeline runs on the pull
-# request's branch, and its ref parameter is the pull request's head commit: the jobs check that commit's OAS files and
-# upstream refs, taken by hack/scripts/use-pull-request-oas.sh.
+# verify_authz_oas, hack/scripts/verify-oas.mjs), as terraform-provider-apim does. The pipeline runs on main, and its
+# ref parameter is the pull request's head commit: main's code checks that commit's OAS files and upstream refs, read
+# as data by hack/scripts/use-pull-request-oas.sh.
 #
 # Daily OAS check: a CircleCI scheduled trigger (project settings, main, trigger=check_oas)
 # runs make check-oas and posts to Slack when it fails on main. The message reports drift, the usual cause:
