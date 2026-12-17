@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-sdk/v0.5.0...apim-sdk/v0.6.0) (2026-12-17)
+
+
+### Features
+
+* **apim-sdk:** sync the AIM OAS with MCP proxy tags, requireSubscription and filterToolsList (GKO-3506) ([ff3df05](https://github.com/gravitee-io/gravitee-automation-sdk/commit/ff3df0573a5f8cf644371533756d578671ccc324))
+
 ## [0.5.0](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-sdk/v0.4.1...apim-sdk/v0.5.0) (2026-12-15)
 
 
