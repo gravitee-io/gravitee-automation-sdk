@@ -253,6 +253,12 @@ actions:
     update:
       x-oapi-codegen-extra-tags:
         drift: ignore-remote-default:TOP_NAVBAR
+  # APIM returns the configuration of every OpenAPI page, declared or not. Its settings stay untagged: once
+  # declared, GKO sends them all and compares them exactly.
+  - target: $.components.schemas.DocumentationSpec.properties.configuration
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: ignore-remote-default
   - target: $.components.schemas['DocumentationSpec','PortalLinkSpec','PortalListingApiEntry'].properties.visibility
     update:
       x-oapi-codegen-extra-tags:

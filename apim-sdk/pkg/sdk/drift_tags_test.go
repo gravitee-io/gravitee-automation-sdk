@@ -42,8 +42,24 @@ func TestDriftTags_RemoteDefaults(t *testing.T) {
 		{ServiceV4{}, "Configuration", pluginConfig},
 		{AimMcpProxyFlowStep{}, "Configuration", pluginConfig},
 		{SubscriptionConsumerConfiguration{}, "EntrypointConfiguration", pluginConfig},
+		{Documentation{}, "Configuration", "ignore-remote-default"},
+		{DocumentationState{}, "Configuration", "ignore-remote-default"},
 	}
 	assertDriftTags(t, tests)
+}
+
+// A declared documentation configuration is compared setting by setting: a tag on one would hide a change made in the
+// Console.
+func TestDriftTags_DocumentationSettingsCompareExactly(t *testing.T) {
+	for _, value := range []any{DocumentationConfiguration{}, DocumentationSwaggerConfiguration{}} {
+		typ := reflect.TypeOf(value)
+		for f := range typ.Fields() {
+			t.Run(typ.Name()+"."+f.Name, func(t *testing.T) {
+				_, tagged := f.Tag.Lookup("drift")
+				assert.False(t, tagged)
+			})
+		}
+	}
 }
 
 // GKO sends false for EnableFGA and MatchRequired, and the state may leave them out; GKO leaves FilterToolsList and

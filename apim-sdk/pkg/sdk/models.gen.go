@@ -1162,6 +1162,45 @@ func (e DocumentationArea) Valid() bool {
 	}
 }
 
+// Defines values for DocumentationConfigurationViewer.
+const (
+	DocumentationConfigurationViewerREDOC   DocumentationConfigurationViewer = "REDOC"
+	DocumentationConfigurationViewerSWAGGER DocumentationConfigurationViewer = "SWAGGER"
+)
+
+// Valid indicates whether the value is a known member of the DocumentationConfigurationViewer enum.
+func (e DocumentationConfigurationViewer) Valid() bool {
+	switch e {
+	case DocumentationConfigurationViewerREDOC:
+		return true
+	case DocumentationConfigurationViewerSWAGGER:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DocExpansion.
+const (
+	DocExpansionFull DocExpansion = "full"
+	DocExpansionList DocExpansion = "list"
+	DocExpansionNone DocExpansion = "none"
+)
+
+// Valid indicates whether the value is a known member of the DocExpansion enum.
+func (e DocExpansion) Valid() bool {
+	switch e {
+	case DocExpansionFull:
+		return true
+	case DocExpansionList:
+		return true
+	case DocExpansionNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DocumentationType.
 const (
 	DocumentationTypeASYNCAPI         DocumentationType = "ASYNCAPI"
@@ -5485,6 +5524,40 @@ func (v Dlq) WithDefaults() Dlq {
 // a new one replaces any existing homepage for that portal.
 type DocumentationArea string
 
+// DocumentationConfiguration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
+// Left out, the page keeps the configuration it has, and a new page uses `REDOC`.
+// Declared, it replaces the whole configuration of the page: a setting left out takes its default.
+// A read always returns the configuration of an `OPENAPI` page, with every setting.
+type DocumentationConfiguration struct {
+	// Swagger Settings of the Swagger UI viewer. Rejected when the viewer is `REDOC`.
+	Swagger *DocumentationSwaggerConfiguration `json:"swagger,omitempty"`
+
+	// TryItURL Base URL shown as the server of the API, and called by Try It. Empty, or an `http` or `https` URL with a
+	// host. Must be empty when `entrypointsAsServers` is true. Empty by default.
+	//
+	//
+	// Examples: https://api.example.com
+	TryItURL *string `json:"tryItURL,omitempty"`
+
+	// Viewer The viewer that renders the page. It can change on an existing page.
+	Viewer DocumentationConfigurationViewer `json:"viewer"`
+}
+
+// WithDefaults returns a copy of DocumentationConfiguration with unset fields set to their OpenAPI defaults.
+func (v DocumentationConfiguration) WithDefaults() DocumentationConfiguration {
+	if v.Swagger != nil {
+		withDefaults := v.Swagger.WithDefaults()
+		v.Swagger = &withDefaults
+	}
+	if v.TryItURL == nil {
+		v.TryItURL = new(string(""))
+	}
+	return v
+}
+
+// DocumentationConfigurationViewer The viewer that renders the page. It can change on an existing page.
+type DocumentationConfigurationViewer string
+
 // DocumentationSpec Specification of a Documentation page.
 // Can be attached to either a portal or an API (determined by the endpoint used).
 type DocumentationSpec = Documentation
@@ -5496,6 +5569,12 @@ type Documentation struct {
 	// marks the page as the portal's homepage — only one homepage may exist per portal, and applying
 	// a new one replaces any existing homepage for that portal.
 	Area *DocumentationArea `drift:"ignore-remote-default:TOP_NAVBAR" json:"area,omitempty"`
+
+	// Configuration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
+	// Left out, the page keeps the configuration it has, and a new page uses `REDOC`.
+	// Declared, it replaces the whole configuration of the page: a setting left out takes its default.
+	// A read always returns the configuration of an `OPENAPI` page, with every setting.
+	Configuration *DocumentationConfiguration `drift:"ignore-remote-default" json:"configuration,omitempty"`
 
 	// Content The content of the documentation page
 	Content string `json:"content"`
@@ -5534,6 +5613,10 @@ func (v Documentation) WithDefaults() Documentation {
 	if v.Area == nil {
 		v.Area = new(DocumentationArea("TOP_NAVBAR"))
 	}
+	if v.Configuration != nil {
+		withDefaults := v.Configuration.WithDefaults()
+		v.Configuration = &withDefaults
+	}
 	return v
 }
 
@@ -5546,6 +5629,12 @@ type DocumentationState struct {
 	// marks the page as the portal's homepage — only one homepage may exist per portal, and applying
 	// a new one replaces any existing homepage for that portal.
 	Area *DocumentationArea `drift:"ignore-remote-default:TOP_NAVBAR" json:"area,omitempty"`
+
+	// Configuration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
+	// Left out, the page keeps the configuration it has, and a new page uses `REDOC`.
+	// Declared, it replaces the whole configuration of the page: a setting left out takes its default.
+	// A read always returns the configuration of an `OPENAPI` page, with every setting.
+	Configuration *DocumentationConfiguration `drift:"ignore-remote-default" json:"configuration,omitempty"`
 
 	// Content The content of the documentation page
 	Content string `json:"content"`
@@ -5599,6 +5688,10 @@ func (v DocumentationState) WithDefaults() DocumentationState {
 	if v.Area == nil {
 		v.Area = new(DocumentationArea("TOP_NAVBAR"))
 	}
+	if v.Configuration != nil {
+		withDefaults := v.Configuration.WithDefaults()
+		v.Configuration = &withDefaults
+	}
 	if v.Errors != nil {
 		withDefaults := v.Errors.WithDefaults()
 		v.Errors = &withDefaults
@@ -5611,14 +5704,15 @@ func (v DocumentationState) WithDefaults() DocumentationState {
 // platform refuses on PUT.
 func (s DocumentationState) Spec() Documentation {
 	spec := Documentation{
-		Area:       s.Area,
-		Content:    s.Content,
-		Hrid:       s.Hrid,
-		Location:   s.Location,
-		Name:       s.Name,
-		Order:      s.Order,
-		Type:       s.Type,
-		Visibility: s.Visibility,
+		Area:          s.Area,
+		Configuration: s.Configuration,
+		Content:       s.Content,
+		Hrid:          s.Hrid,
+		Location:      s.Location,
+		Name:          s.Name,
+		Order:         s.Order,
+		Type:          s.Type,
+		Visibility:    s.Visibility,
 	}
 	if c, ok := any(&spec).(interface{ clearReadOnly() }); ok {
 		c.clearReadOnly()
@@ -5656,6 +5750,99 @@ func (v DocumentationStatus) WithDefaults() DocumentationStatus {
 	}
 	return v
 }
+
+// DocumentationSwaggerConfiguration Settings of the Swagger UI viewer. Rejected when the viewer is `REDOC`.
+type DocumentationSwaggerConfiguration struct {
+	// ContextPathAsServerPath Use the context path of the API as the path of the servers. False by default.
+	ContextPathAsServerPath *bool `json:"contextPathAsServerPath,omitempty"`
+
+	// DisableSyntaxHighlight Turn syntax highlighting off. False by default.
+	DisableSyntaxHighlight *bool `json:"disableSyntaxHighlight,omitempty"`
+
+	// DisplayOperationId Show the operation ID of each operation. False by default.
+	DisplayOperationId *bool `json:"displayOperationId,omitempty"`
+
+	// DocExpansion What is expanded when the page opens: `none`, `list` (the tags) or `full` (the tags and the operations).
+	// `none` by default.
+	DocExpansion *DocExpansion `json:"docExpansion,omitempty"`
+
+	// EnableFiltering Show a box that filters the operations by tag. False by default.
+	EnableFiltering *bool `json:"enableFiltering,omitempty"`
+
+	// EntrypointsAsServers Use the entrypoints of the API as the servers of the specification. `tryItURL` must then be empty.
+	// False by default.
+	EntrypointsAsServers *bool `json:"entrypointsAsServers,omitempty"`
+
+	// MaxDisplayedTags The maximum number of tags shown, -1 for no limit. -1 by default.
+	MaxDisplayedTags *int `json:"maxDisplayedTags,omitempty"`
+
+	// ShowCommonExtensions Show the common extensions (`pattern`, `maxLength`, `minLength`, `maximum`, `minimum`) of the parameters.
+	// False by default.
+	ShowCommonExtensions *bool `json:"showCommonExtensions,omitempty"`
+
+	// ShowExtensions Show the vendor extension (`x-`) fields of the specification. False by default.
+	ShowExtensions *bool `json:"showExtensions,omitempty"`
+
+	// ShowURL Show the URL to download the specification. False by default.
+	ShowURL *bool `json:"showURL,omitempty"`
+
+	// TryIt Let signed-in users call the API from the page. False by default.
+	TryIt *bool `json:"tryIt,omitempty"`
+
+	// TryItAnonymous Let anonymous visitors call the API from the page too, when `tryIt` is true. False by default.
+	TryItAnonymous *bool `json:"tryItAnonymous,omitempty"`
+
+	// UsePkce Use PKCE for the OAuth2 authorization code flow of Try It. False by default.
+	UsePkce *bool `json:"usePkce,omitempty"`
+}
+
+// WithDefaults returns a copy of DocumentationSwaggerConfiguration with unset fields set to their OpenAPI defaults.
+func (v DocumentationSwaggerConfiguration) WithDefaults() DocumentationSwaggerConfiguration {
+	if v.ContextPathAsServerPath == nil {
+		v.ContextPathAsServerPath = new(bool(false))
+	}
+	if v.DisableSyntaxHighlight == nil {
+		v.DisableSyntaxHighlight = new(bool(false))
+	}
+	if v.DisplayOperationId == nil {
+		v.DisplayOperationId = new(bool(false))
+	}
+	if v.DocExpansion == nil {
+		v.DocExpansion = new(DocExpansion("none"))
+	}
+	if v.EnableFiltering == nil {
+		v.EnableFiltering = new(bool(false))
+	}
+	if v.EntrypointsAsServers == nil {
+		v.EntrypointsAsServers = new(bool(false))
+	}
+	if v.MaxDisplayedTags == nil {
+		v.MaxDisplayedTags = new(int(-1))
+	}
+	if v.ShowCommonExtensions == nil {
+		v.ShowCommonExtensions = new(bool(false))
+	}
+	if v.ShowExtensions == nil {
+		v.ShowExtensions = new(bool(false))
+	}
+	if v.ShowURL == nil {
+		v.ShowURL = new(bool(false))
+	}
+	if v.TryIt == nil {
+		v.TryIt = new(bool(false))
+	}
+	if v.TryItAnonymous == nil {
+		v.TryItAnonymous = new(bool(false))
+	}
+	if v.UsePkce == nil {
+		v.UsePkce = new(bool(false))
+	}
+	return v
+}
+
+// DocExpansion What is expanded when the page opens: `none`, `list` (the tags) or `full` (the tags and the operations).
+// `none` by default.
+type DocExpansion string
 
 // DocumentationType The type of documentation page
 type DocumentationType string

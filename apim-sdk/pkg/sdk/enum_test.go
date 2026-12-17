@@ -48,3 +48,23 @@ func TestAuthzEnumValues(t *testing.T) {
 	assert.False(t, AuthzEntityKind("GROUP").Valid())
 	assert.False(t, AuthzPolicyType("TOOL").Valid())
 }
+
+func TestDocExpansionValues(t *testing.T) {
+	tests := []struct {
+		name string
+		got  DocExpansion
+		want string
+	}{
+		{"DocExpansionNone", DocExpansionNone, "none"},
+		{"DocExpansionList", DocExpansionList, "list"},
+		{"DocExpansionFull", DocExpansionFull, "full"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, string(tt.got))
+			assert.True(t, tt.got.Valid())
+		})
+	}
+
+	assert.False(t, DocExpansion("all").Valid())
+}

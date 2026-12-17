@@ -393,6 +393,46 @@ func TestUpsertAimMcpProxySDK_PassthroughUpstreamAuthRoundTrips(t *testing.T) {
 	assert.NotNil(t, get.JSON200.Studio.UpstreamAuth[0].Auth.Passthrough)
 }
 
+// The state holds the configuration sent, with the defaults of the settings left out.
+func TestUpsertApiDocumentationSDK_ConfigurationRoundTrips(t *testing.T) {
+	_, srv := createAPIMServerWithParents(t)
+	client := newAPIMClient(t, srv)
+	page := openAPIDocumentation(t)
+
+	put, err := client.UpsertApiDocumentationWithResponse(t.Context(), apiHrid, nil, page)
+	assertSDKOK(t, put, err)
+
+	get, err := client.GetApiDocumentationWithResponse(t.Context(), apiHrid, page.Hrid, nil)
+	assertSDKOK(t, get, err)
+	assert.Equal(t, new(page.Configuration.WithDefaults()), get.JSON200.Configuration)
+}
+
+func TestUpsertPortalDocumentationSDK_ConfigurationRoundTrips(t *testing.T) {
+	_, srv := createAPIMServerWithParents(t)
+	client := newAPIMClient(t, srv)
+	page := openAPIDocumentation(t)
+
+	put, err := client.UpsertPortalDocumentationWithResponse(t.Context(), portalHrid, nil, page)
+	assertSDKOK(t, put, err)
+
+	get, err := client.GetPortalDocumentationWithResponse(t.Context(), portalHrid, page.Hrid)
+	assertSDKOK(t, get, err)
+	assert.Equal(t, new(page.Configuration.WithDefaults()), get.JSON200.Configuration)
+}
+
+func openAPIDocumentation(t *testing.T) sdk.Documentation {
+	t.Helper()
+	page := as[sdk.Documentation](t, documentationBody("petstore"))
+	page.Type = "OPENAPI"
+	page.Content = "openapi: 3.0.3"
+	page.Configuration = &sdk.DocumentationConfiguration{
+		Viewer:   sdk.DocumentationConfigurationViewerSWAGGER,
+		TryItURL: new("https://api.example.com"),
+		Swagger:  &sdk.DocumentationSwaggerConfiguration{TryIt: new(true)},
+	}
+	return page
+}
+
 // A dry-run delete of a PDP gateway, an entity or a policy answers the state and deletes nothing, and
 // answers 404 for a hrid that does not exist.
 func TestDeleteAuthzDryRunSDK_KeepsTheResource(t *testing.T) {
