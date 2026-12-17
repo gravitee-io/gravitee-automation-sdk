@@ -18,9 +18,9 @@ import { runPipeline, waitForPipeline } from "./lib/circleci.mjs";
 
 import { LOG, toggleVerbosity } from "./lib/index.mjs";
 
-// Runs an OAS check in CircleCI on a branch and exits with its result. CircleCI holds the GitHub token that reads the
-// source repositories, some of them private. --ref is the pull request's head commit: the check compares that commit's
-// OAS files with upstream (hack/scripts/use-pull-request-oas.sh).
+// Runs an OAS check in CircleCI and exits with its result. CircleCI holds the GitHub token that reads the source
+// repositories, some of them private. The pipeline runs main's code; --ref is the pull request's head commit, whose OAS
+// files that code compares with upstream (hack/scripts/use-pull-request-oas.sh).
 
 const CHECKS = {
   upstream: {
@@ -41,18 +41,12 @@ const CHECKS = {
 };
 
 const VERBOSE = argv.verbose;
-const BRANCH = argv["branch"];
 const REF = argv["ref"];
 const CHECK_ID = argv["check"] ?? "";
 // Own keys only: "constructor" or "toString" would otherwise pass the check below.
 const CHECK = Object.hasOwn(CHECKS, CHECK_ID) ? CHECKS[CHECK_ID] : undefined;
 
 toggleVerbosity(VERBOSE);
-
-if (!BRANCH) {
-  LOG.red("--branch is required");
-  process.exit(1);
-}
 
 if (typeof REF !== "string" || !/^[0-9a-f]{40}$/.test(REF)) {
   LOG.red("--ref is required, the pull request's head commit SHA (40 lowercase hex characters)");
@@ -64,7 +58,7 @@ if (!CHECK) {
   process.exit(1);
 }
 
-const pipeline = await runPipeline({ trigger: CHECK.trigger, ref: REF }, BRANCH);
+const pipeline = await runPipeline({ trigger: CHECK.trigger, ref: REF }, "main");
 
 LOG.blue(`Pipeline is running at ${pipeline.url}`);
 
