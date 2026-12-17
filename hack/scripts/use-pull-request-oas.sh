@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Copyright (C) 2015 The Gravitee team (http://gravitee.io)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#         http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Puts a pull request's committed OAS files in the work tree and the index, so the OAS checks of the checked-out code
+# compare them with upstream. PR_REF is the pull request's head commit. Only the OAS files and the upstream branch and
+# ref values of the pull request's Makefile are read, as data: nothing else from the pull request is checked out or run.
+# With no PR_REF (the daily check), the checked-out files are used. The values go to BASH_ENV, read by later CircleCI
+# steps, and override the Makefile's ?= defaults.
+
+set -euo pipefail
+
+OAS_FILES=(
+  am-sdk/openapi/openapi.yaml
+  apim-sdk/openapi/sources/apim.yaml
+  apim-sdk/openapi/sources/aim.yaml
+  apim-sdk/openapi/sources/authz.yaml
+)
+OAS_VARS=(AM_OAS_BRANCH APIM_OAS_BRANCH AIM_OAS_REF AUTHZ_OAS_REF)
+
+if [[ -z "${PR_REF:-}" ]]; then
+  echo "No pull request commit: checking the OAS files of $(git rev-parse --short HEAD)"
+  exit 0
+fi
+
+if [[ ! "$PR_REF" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "PR_REF must be a full commit SHA (40 lowercase hex characters)" >&2
+  exit 1
+fi
+
+git fetch --quiet --no-tags origin "$PR_REF"
+git checkout "$PR_REF" -- "${OAS_FILES[@]}"
+
+makefile=$(git show "$PR_REF:Makefile")
+for var in "${OAS_VARS[@]}"; do
+  value=$(sed -n -E "s#^${var} \?= ([A-Za-z0-9._/-]+)\$#\1#p" <<<"$makefile")
+  if [[ -z "$value" || "$value" == *$'\n'* ]]; then
+    echo "The Makefile of $PR_REF has no single '${var} ?= <value>' line with [A-Za-z0-9._/-] only" >&2
+    exit 1
+  fi
+  echo "${var}=${value}"
+  echo "export ${var}=${value}" >>"${BASH_ENV:-/dev/null}"
+done
+
+echo "Checking the OAS files of $PR_REF"
