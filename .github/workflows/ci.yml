@@ -47,9 +47,10 @@ jobs:
         env:
           CIRCLECI_TOKEN: ${{ secrets.CIRCLECI_TOKEN }}
           BRANCH: ${{ github.head_ref }}
+          REF: ${{ github.event.pull_request.head.sha }}
         run: |
           npm ci
-          npx zx verify-oas.mjs --check upstream --branch "$BRANCH"
+          npx zx verify-oas.mjs --check upstream --branch "$BRANCH" --ref "$REF"
 
   generate:
     needs: changes
@@ -106,9 +107,10 @@ jobs:
         env:
           CIRCLECI_TOKEN: ${{ secrets.CIRCLECI_TOKEN }}
           BRANCH: ${{ github.head_ref }}
+          REF: ${{ github.event.pull_request.head.sha }}
         run: |
           npm ci
-          npx zx verify-oas.mjs --check aim --branch "$BRANCH"
+          npx zx verify-oas.mjs --check aim --branch "$BRANCH" --ref "$REF"
 
   authz-oas:
     needs: changes
@@ -124,9 +126,10 @@ jobs:
         env:
           CIRCLECI_TOKEN: ${{ secrets.CIRCLECI_TOKEN }}
           BRANCH: ${{ github.head_ref }}
+          REF: ${{ github.event.pull_request.head.sha }}
         run: |
           npm ci
-          npx zx verify-oas.mjs --check authz --branch "$BRANCH"
+          npx zx verify-oas.mjs --check authz --branch "$BRANCH" --ref "$REF"
 
   ci-ok:
     if: always()

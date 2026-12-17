@@ -15,7 +15,9 @@
 # Every OAS is read through the GitHub API with a token, so a source repository turning private (as
 # gravitee-access-management did) keeps working. The token lives in Keeper, which only CircleCI can reach, so every
 # OAS check runs here. On pull requests, GitHub Actions triggers them (trigger=check_oas, verify_aim_oas or
-# verify_authz_oas, hack/scripts/verify-oas.mjs), as terraform-provider-apim does.
+# verify_authz_oas, hack/scripts/verify-oas.mjs), as terraform-provider-apim does. They pass the pull request's head
+# commit as ref: the jobs check that commit's OAS files and upstream refs, read as data by
+# hack/scripts/use-pull-request-oas.sh.
 #
 # Daily OAS check: a CircleCI scheduled trigger (project settings, main, trigger=check_oas)
 # runs make check-oas and posts to Slack when it fails on main. The message reports drift, the usual cause:
@@ -36,6 +38,19 @@ parameters:
       - verify_aim_oas
       - verify_authz_oas
       - none
+  # Pull request head commit whose OAS files are checked; empty checks the checked-out files.
+  ref:
+    type: string
+    default: ""
+
+commands:
+  use-pull-request-oas:
+    steps:
+      - run:
+          name: Use the pull request's OAS files
+          environment:
+            PR_REF: << pipeline.parameters.ref >>
+          command: hack/scripts/use-pull-request-oas.sh
 
 jobs:
   check-oas:
@@ -48,6 +63,7 @@ jobs:
       - keeper/env-export:
           secret-url: keeper://ZOz4db245GNaETVwmPBk8w/field/password
           var-name: SLACK_ACCESS_TOKEN
+      - use-pull-request-oas
       - keeper/env-export:
           secret-url: keeper://TIlcGPFq4rN5GvgnZb9hng/field/password
           var-name: GITHUB_TOKEN
@@ -89,6 +105,7 @@ jobs:
     resource_class: small
     steps:
       - checkout
+      - use-pull-request-oas
       - keeper/env-export:
           secret-url: keeper://TIlcGPFq4rN5GvgnZb9hng/field/password
           var-name: GITHUB_TOKEN
@@ -103,6 +120,7 @@ jobs:
     resource_class: small
     steps:
       - checkout
+      - use-pull-request-oas
       - keeper/env-export:
           secret-url: keeper://TIlcGPFq4rN5GvgnZb9hng/field/password
           var-name: GITHUB_TOKEN
