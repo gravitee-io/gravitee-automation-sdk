@@ -15,9 +15,12 @@
 package test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // domainChild is an AM resource that lives in a domain, such as a reporter, applied from its testdata file into
@@ -70,6 +73,16 @@ func testDomainChild(t *testing.T, child domainChild) {
 
 		assert.Regexp(t, child.header, out)
 		assert.Regexp(t, child.row, out)
+	})
+
+	t.Run("get as YAML can be applied back", func(t *testing.T) {
+		giops := setup(t)
+		apply(giops, t)
+		exported := giops.mustRun(append([]string{"am", "get", child.resource, child.key, "-o", "yaml"}, inDomain...)...)
+		file := filepath.Join(t.TempDir(), "exported.yaml")
+		require.NoError(t, os.WriteFile(file, []byte(exported), 0o600))
+
+		giops.mustRun(append([]string{"am", "apply", child.resource, "-f", file, "--yes"}, inDomain...)...)
 	})
 
 	t.Run("list the domain's", func(t *testing.T) {

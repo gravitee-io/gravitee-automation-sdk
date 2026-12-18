@@ -198,7 +198,7 @@ func (c *Command) runDelete(cmd *cobra.Command, args []string) error {
 		if err := c.dryRunDelete(cmd.Context(), id, out); err != nil {
 			return err
 		}
-		if c.deleteOptions.DryRunOnly.GetValueAsBool() || !core.Confirm(cmd.InOrStdin(), out, "Apply?") {
+		if c.deleteOptions.DryRunOnly.GetValueAsBool() || !core.Confirm(cmd.InOrStdin(), out, "Delete?") {
 			return nil
 		}
 	}

@@ -29,6 +29,30 @@ func TestAMCheck(t *testing.T) {
 	assert.Contains(t, out, "module am is accessible")
 }
 
+func TestAMCheckPrintsTheDomainsItRead(t *testing.T) {
+	giops := newAMCLI(t)
+	giops.mustRun("am", "apply", "domains", "-f", testdata(t, "am/domain.yaml"), "--yes")
+
+	out := giops.mustRun("am", "check", "--print-result")
+
+	assert.Contains(t, out, `"key": "giops-domain"`)
+}
+
+func TestAMGetRefusesAnUnknownOutput(t *testing.T) {
+	r := newAMCLI(t).run("am", "get", "domains", "-o", "xml")
+
+	assert.ErrorContains(t, r.err, `must be one of "json" or "yaml"`)
+}
+
+func TestAMApplyRefusesAnotherFileType(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "domain.toml")
+	require.NoError(t, os.WriteFile(file, nil, 0o600))
+
+	r := newAMCLI(t).run("am", "apply", "domains", "-f", file, "--yes")
+
+	assert.ErrorContains(t, r.err, "unsupported file type")
+}
+
 func TestAMApplyDomain(t *testing.T) {
 	giops := newAMCLI(t)
 

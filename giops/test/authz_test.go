@@ -14,10 +14,16 @@
 
 package test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
 
 func TestAuthzCheck(t *testing.T) {
-	newGammaCLI(t, "authz").mustRun("authz", "check")
+	out := newGammaCLI(t, "authz").mustRun("authz", "check")
+
+	assert.Contains(t, out, "module authz is accessible")
 }
 
 func TestAuthzSchema(t *testing.T) {

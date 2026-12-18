@@ -24,14 +24,7 @@ import (
 )
 
 func GetGroup(ctx context.Context, _ core.Module, _ res.Kind, id string) (any, error) {
-	response, err := internal.Client(ctx).GetGroupWithResponse(ctx, id, nil)
-	if err != nil {
-		return nil, err
-	}
-	if err := core.ExpectSuccess(response.StatusCode(), response.Body); err != nil {
-		return nil, err
-	}
-	return response.JSON200, nil
+	return res.HandleResponse(internal.Client(ctx).GetGroupWithResponse(ctx, id, nil))
 }
 
 func GroupColumns() []*res.Column {

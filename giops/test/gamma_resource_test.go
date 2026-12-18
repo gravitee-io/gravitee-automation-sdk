@@ -15,9 +15,12 @@
 package test
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // gammaResource is a resource of a module that uses the APIM client (apim, portal, aim, authz), applied from its
@@ -80,6 +83,16 @@ func testGammaResource(t *testing.T, r gammaResource) {
 
 		assert.Regexp(t, r.header, out)
 		assert.Regexp(t, r.row, out)
+	})
+
+	t.Run("get as YAML can be applied back", func(t *testing.T) {
+		giops := start(t)
+		apply(giops, t)
+		exported := giops.mustRun(append([]string{r.module, "get", r.resource, r.hrid, "-o", "yaml"}, inParent...)...)
+		file := filepath.Join(t.TempDir(), "exported.yaml")
+		require.NoError(t, os.WriteFile(file, []byte(exported), 0o600))
+
+		giops.mustRun(append([]string{r.module, "apply", r.resource, "-f", file, "--yes"}, inParent...)...)
 	})
 
 	t.Run("get unknown", func(t *testing.T) {

@@ -31,6 +31,12 @@ func newPortalCLIWithPortal(t *testing.T) cli {
 	return giops
 }
 
+func TestPortalCheck(t *testing.T) {
+	out := newGammaCLI(t, "portal").mustRun("portal", "check")
+
+	assert.Contains(t, out, "module portal is accessible")
+}
+
 func TestPortalPortal(t *testing.T) {
 	testGammaResource(t, gammaResource{
 		module:   "portal",

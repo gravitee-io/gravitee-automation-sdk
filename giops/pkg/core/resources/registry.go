@@ -46,7 +46,7 @@ func (r *Registry) RegisterResource(cmd Command) {
 }
 
 // HookCommands adds "<module> get|apply|delete <resource>" under main for every registered resource, with their
-// flags: the parents on all three, -o on get, -f -d -y and the AdditionalOptions on apply, -f -i on delete.
+// flags: the parents on all three, -o on get, -f -d -y on apply and delete, the AdditionalOptions on apply, -i on delete.
 func (r *Registry) HookCommands(main *cobra.Command) {
 	for subject, command := range r.resources {
 		cmds := command.add(main, subject)
@@ -54,11 +54,13 @@ func (r *Registry) HookCommands(main *cobra.Command) {
 			switch v {
 			case getVerb:
 				cmd := cmds[i]
+				cmd.Args = cobra.MaximumNArgs(1)
 				cmd.RunE = command.runGet
 				command.Kind.flag(cmd.Flags())
 				command.getOptions.flag(cmd.Flags())
 			case applyVerb:
 				cmd := cmds[i]
+				cmd.Args = cobra.NoArgs
 				cmd.RunE = command.runApply
 				command.applyOptions.flag(cmd.Flags())
 				command.AdditionalOptions.flag(cmd.Flags())
@@ -66,9 +68,11 @@ func (r *Registry) HookCommands(main *cobra.Command) {
 				cmd.MarkFlagsMutuallyExclusive(command.applyOptions.DryRunOnly.Name, command.applyOptions.Force.Name)
 			case deleteVerb:
 				cmd := cmds[i]
+				cmd.Args = cobra.MaximumNArgs(1)
 				cmd.RunE = command.runDelete
 				command.Kind.flag(cmd.Flags())
 				command.deleteOptions.flag(cmd.Flags())
+				cmd.MarkFlagsMutuallyExclusive(command.deleteOptions.DryRunOnly.Name, command.deleteOptions.Force.Name)
 			}
 		}
 	}

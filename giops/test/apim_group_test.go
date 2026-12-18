@@ -24,7 +24,9 @@ import (
 )
 
 func TestAPIMCheck(t *testing.T) {
-	newAPIMCLI(t).mustRun("apim", "check")
+	out := newAPIMCLI(t).mustRun("apim", "check")
+
+	assert.Contains(t, out, "module apim is accessible")
 }
 
 func TestAPIMApplyGroup(t *testing.T) {

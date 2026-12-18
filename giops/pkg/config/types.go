@@ -26,7 +26,7 @@ import (
 type CLIConfig struct {
 	// AM is the am module's connection. Nil when the file has no am section.
 	AM *AM `json:"am" envPrefix:"GIOPS_AM_" validate:"required_without=Gamma"`
-	// Gamma is the APIM connection the apim module uses. Nil when the file has no gamma section.
+	// Gamma is the APIM connection the apim, portal, aim and authz modules use. Nil when the file has no gamma section.
 	Gamma *APIM `json:"gamma" envPrefix:"GIOPS_GAMMA_" validate:"required_without=AM"`
 }
 

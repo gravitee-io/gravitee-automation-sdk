@@ -49,22 +49,22 @@ func newGetOptions() *getOptions {
 
 func newApplyOptions() *applyOptions {
 	return &applyOptions{
-		alterOptions: newAlterOptions(),
+		alterOptions: alterOptions{
+			File:       core.Option{Name: "file", Shorthand: "f", Usage: "file to apply", Default: ""},
+			DryRunOnly: core.Option{Name: "dry-run", Shorthand: "d", Usage: "dry run and don't apply", Default: false},
+			Force:      core.Option{Name: "yes", Shorthand: "y", Usage: "apply without asking and without a dry run", Default: false},
+		},
 	}
 }
 
 func newDeleteOptions() *deleteOptions {
 	return &deleteOptions{
-		alterOptions: newAlterOptions(),
-		ID:           core.Option{Name: "id", Shorthand: "i", Usage: "id to delete", Default: ""},
-	}
-}
-
-func newAlterOptions() alterOptions {
-	return alterOptions{
-		File:       core.Option{Name: "file", Shorthand: "f", Usage: "file to apply", Default: ""},
-		DryRunOnly: core.Option{Name: "dry-run", Shorthand: "d", Usage: "dry run and don't apply", Default: false},
-		Force:      core.Option{Name: "yes", Shorthand: "y", Usage: "apply without asking and without a dry run", Default: false},
+		alterOptions: alterOptions{
+			File:       core.Option{Name: "file", Shorthand: "f", Usage: "file of the resource to delete", Default: ""},
+			DryRunOnly: core.Option{Name: "dry-run", Shorthand: "d", Usage: "dry run and don't delete", Default: false},
+			Force:      core.Option{Name: "yes", Shorthand: "y", Usage: "delete without asking and without a dry run", Default: false},
+		},
+		ID: core.Option{Name: "id", Shorthand: "i", Usage: "id to delete", Default: ""},
 	}
 }
 
