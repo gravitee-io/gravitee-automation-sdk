@@ -69,13 +69,15 @@ func TestCommand_ParseFlags(t *testing.T) {
 	assert.True(t, dryRunReject)
 }
 
-func TestServe_ListensOnTheGivenHostOnly(t *testing.T) {
+func TestCommand_ListensOnLoopbackOnlyByDefault(t *testing.T) {
 	external := nonLoopbackIPv4(t)
 	port := freePort(t)
+	cmd := newCommand()
+	cmd.SetArgs([]string{"--port", fmt.Sprint(port)})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
-	go func() { done <- serve(ctx, "127.0.0.1", port, server.BasePath, nil, false) }()
+	go func() { done <- cmd.ExecuteContext(ctx) }()
 
 	assert.Eventually(t, func() bool {
 		conn, err := net.Dial("tcp", fmt.Sprintf("127.0.0.1:%d", port))
