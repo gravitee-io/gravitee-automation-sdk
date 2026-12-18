@@ -150,3 +150,4 @@ In `apim-sdk/pkg/sdk`, `oneof.go` must have one `OneOf<Name>` struct per `x-go-t
 - Search for similar implementations first before writing new code.
 - Prefer existing patterns over inventing new ones.
 - Keep changes small and reviewable; avoid unrelated refactors or reformatting.
+- Never merge `main` into a branch: release-please does not accept it, and the repository disables merge commits. Rebase on `main` and push with `--force-with-lease`.
