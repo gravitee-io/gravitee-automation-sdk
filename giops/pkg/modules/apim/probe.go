@@ -15,17 +15,24 @@
 package apim
 
 import (
+	"errors"
 	"fmt"
 
+	sdkerrors "github.com/gravitee-io/gravitee-automation-sdk/common/pkg/errors"
 	"github.com/gravitee-io/gravitee-automation-sdk/giops/pkg/core"
 	"github.com/gravitee-io/gravitee-automation-sdk/giops/pkg/modules/apim/internal"
 	"github.com/spf13/cobra"
 )
 
 func Probe(cmd *cobra.Command, module core.Module, _ []string) error {
-	if err := internal.Client(cmd.Context()).Probe(cmd.Context()); err != nil {
+	err := internal.Client(cmd.Context()).Probe(cmd.Context())
+	var httpErr sdkerrors.HttpError
+	if errors.As(err, &httpErr) {
+		err = core.ExpectSuccess(httpErr.Status, []byte(httpErr.Body))
+	}
+	if err != nil {
 		return fmt.Errorf("cannot access API: %w", err)
 	}
-	_, err := fmt.Fprintf(cmd.OutOrStdout(), "module %s is accessible\n", module.Name)
+	_, err = fmt.Fprintf(cmd.OutOrStdout(), "module %s is accessible\n", module.Name)
 	return err
 }

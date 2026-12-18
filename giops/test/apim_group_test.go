@@ -29,6 +29,17 @@ func TestAPIMCheck(t *testing.T) {
 	assert.Contains(t, out, "module apim is accessible")
 }
 
+func TestAPIMCheckShowsTheStatusOfARefusal(t *testing.T) {
+	requireMock(t, "a server refusing the credentials, without a body, as APIM does")
+	unauthorized := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	})
+
+	r := newCLI(t, "apim", unauthorized, apimmock.BasePath, mockAPI()).run("apim", "check")
+
+	assert.ErrorContains(t, r.err, "HTTP 401")
+}
+
 func TestAPIMApplyGroup(t *testing.T) {
 	giops := newAPIMCLI(t)
 
