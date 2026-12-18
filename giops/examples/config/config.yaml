@@ -42,8 +42,8 @@ gamma:
     basic_auth:
       username: admin
       password: admin
-  # With a Gravitee Cloud token instead, org and env come from the token,
-  # and base_url can be left out: it becomes the token's cloud gate.
+  # With a Gravitee Cloud token instead, org and env come from the token (set env_id when it
+  # grants several), and base_url can be left out: it becomes the token's cloud gate.
   # cloud_token: true
   # auth:
   #   bearer_token: <Gravitee Cloud token>

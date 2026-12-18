@@ -53,7 +53,7 @@ gamma:
 | `env_id` | no | Environment; `DEFAULT` when left out |
 | `auth.bearer_token` | one of the two | Token sent as `Authorization: Bearer` |
 | `auth.basic_auth.username`, `auth.basic_auth.password` | one of the two | Credentials sent as HTTP Basic |
-| `cloud_token` | no, APIM only | `true` when `bearer_token` is a Gravitee Cloud token: org and env come from the token, and an empty `base_url` becomes the token's cloud gate |
+| `cloud_token` | no, APIM only | `true` when `bearer_token` is a Gravitee Cloud token: the organization comes from the token, the environment too unless the token grants several (then set `env_id`), and an empty `base_url` becomes the token's cloud gate |
 
 [examples/config/config.yaml](examples/config/config.yaml) is a commented example with every key.
 
@@ -110,7 +110,8 @@ giops am delete domains example-domain
 ### check
 
 `check` prints `module <module> is accessible` when the server is reachable and accepts the credentials,
-organization and environment, and fails otherwise.
+organization and environment. Otherwise it fails with the server's answer, such as `HTTP 401` for wrong
+credentials.
 
 ### get
 
@@ -126,8 +127,8 @@ The YAML or JSON of one resource can be applied back, with these limits:
   giops am apply reporters -f reporter.yaml --domain example-domain
   ```
 - AM `secrets` come back without their value, see [below](#am-client-secrets-write-only-value).
-- The API never returns credentials, such as the token of an AIM `mcp-proxies` upstream. Add them to the file
-  again, or the apply is refused.
+- AIM never returns credentials, such as the token of an `mcp-proxies` upstream. Add them to the file again,
+  or the apply is refused.
 
 ### apply
 

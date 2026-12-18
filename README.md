@@ -106,6 +106,9 @@ With `CloudToken`, `Auth.BearerToken` is a Gravitee Cloud token (GKO's rules):
 Operations with query parameters (`dryRun`, the legacy UUID params) take a params argument, `nil` for none
 (`client.GetApiWithResponse(ctx, hrid, nil)`).
 
+`client.Probe(ctx)` checks the URL, credentials, org and env by looking up a group that should not exist: "not found"
+means access is granted, any other failure is an `errors.HttpError`.
+
 **Models**
 
 - `ApiV4` is the PUT body, `ApiV4State` the response: resource types drop `Spec` and keep `State`. Each State's

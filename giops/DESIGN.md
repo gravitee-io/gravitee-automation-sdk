@@ -35,8 +35,8 @@ flowchart TD
 | `pkg/modules/am` | AM resources |
 | `pkg/modules/apim` | APIM resources; `portal`, `aim` and `authz` below it, since they share the APIM client |
 
-The engine never names a resource, and modules never read a flag or print: that split is what keeps the
-behaviour the same everywhere. The one exception is an action, which prints its own output.
+The engine never names a resource. A resource never prints, and only sees its own options, not the common ones:
+that split is what keeps the behaviour the same everywhere. An action, on the other hand, prints its own output.
 
 ## Concepts
 
@@ -161,9 +161,10 @@ output goes through JSON, to get the API's field names and leave out the empty f
 
 ### check
 
-AM can list its domains, so `am check` does. APIM has no list: the SDK's `Probe` reads the API's OpenAPI
-document, which tells whether there is an Automation API at this URL, then looks up a group that should not
-exist. "Group not found" proves that the credentials, organization and environment were accepted.
+AM can list its domains, so `am check` does. The APIM Automation API has no list and no environment endpoint,
+so the SDK's `Probe` looks up a group that should not exist, as GKO does. "Group not found" proves that the
+URL, credentials, organization and environment were accepted. APIM answers 401 to bad credentials, and 400 to
+an unknown organization or environment.
 
 ## Errors
 
@@ -172,7 +173,7 @@ own error and usage output is off. An HTTP status outside 2xx becomes `HTTP <sta
 (`core.ExpectSuccess`), with the server's message as it is.
 
 Mistakes in the wiring panic instead: a resource registered twice, a column naming an unknown field, an
-unknown option. The tests hit them, users should not.
+unknown option. Running the command once in a test is enough to catch them.
 
 ## Adding a resource
 
@@ -211,6 +212,6 @@ The mocks accept some payloads the platform refuses, so a green run on the mocks
   them.
 - **An exported child loses its parent**: `get` prints the SDK type, without the wrapper's field. The parent
   has to be given again with its option.
-- **An exported resource has no credentials**, as the APIs never return them. They have to be added to the
-  file before it is applied back.
+- **An exported AIM resource has no credentials, and an AM client secret no value**, as the APIs never return
+  them. They have to be added to the file before it is applied back.
 - **No answer means no, with exit code 0.** A script that forgets `--yes` applies nothing and succeeds.
