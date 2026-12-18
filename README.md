@@ -107,7 +107,7 @@ Operations with query parameters (`dryRun`, the legacy UUID params) take a param
 (`client.GetApiWithResponse(ctx, hrid, nil)`).
 
 `client.Probe(ctx)` checks the URL, credentials, org and env by looking up a group that should not exist: "not found"
-means access is granted, any other failure is an `errors.HttpError`.
+means access is granted, any other answer is an `errors.HttpError`, and no answer an `errors.ClientError`.
 
 **Models**
 
