@@ -9,15 +9,9 @@ AM_OAS_BRANCH ?= master
 AM_OAS_URL := repos/gravitee-io/gravitee-access-management/contents/docs/automation/openapi.yaml?ref=$(AM_OAS_BRANCH)
 AM_OAS_FILE := am-sdk/openapi/openapi.yaml
 
-APIM_OAS_BRANCH ?= master
-APIM_OAS_URL := repos/gravitee-io/gravitee-api-management/contents/gravitee-apim-rest-api/gravitee-apim-rest-api-automation/gravitee-apim-rest-api-automation-rest/src/main/resources/open-api.yaml?ref=$(APIM_OAS_BRANCH)
-APIM_OAS_FILE := apim-sdk/openapi/sources/apim.yaml
-
-AIM_OAS_REF ?= 6.3.0
-AIM_OAS_FILE := apim-sdk/openapi/sources/aim.yaml
-
-AUTHZ_OAS_REF ?= 3.23.4
-AUTHZ_OAS_FILE := apim-sdk/openapi/sources/authz.yaml
+# The APIM branch (master, 4.14.x) whose head the APIM SDK is generated from: see hack/scripts/sync-apim-oas.sh.
+APIM_REF ?= master
+APIM_OAS_DIR := apim-sdk/openapi
 
 ##@ 🧹 Lint
 
@@ -57,8 +51,7 @@ lint-licenses: ## Check license headers
 	@addlicense -check -f LICENSE_TEMPLATE.txt \
 		-ignore "**/*.gen.go" \
 		-ignore "**/*.gen.yaml" \
-		-ignore "apim-sdk/openapi/sources/aim.yaml" \
-		-ignore "apim-sdk/openapi/sources/authz.yaml" \
+		-ignore "apim-sdk/openapi/sources/*.yaml" \
 		-ignore "**/node_modules/**" \
 		-ignore ".github/**" \
 		-ignore ".idea/**" \
@@ -72,8 +65,7 @@ lint-fix: ## Auto-fix linting issues and add license headers
 	@addlicense -f LICENSE_TEMPLATE.txt \
 		-ignore "**/*.gen.go" \
 		-ignore "**/*.gen.yaml" \
-		-ignore "apim-sdk/openapi/sources/aim.yaml" \
-		-ignore "apim-sdk/openapi/sources/authz.yaml" \
+		-ignore "apim-sdk/openapi/sources/*.yaml" \
 		-ignore "**/node_modules/**" \
 		-ignore ".github/**" \
 		-ignore ".idea/**" \
@@ -82,32 +74,17 @@ lint-fix: ## Auto-fix linting issues and add license headers
 ##@ 🔄 Generate
 
 .PHONY: sync-oas
-sync-oas: ## Download AM and APIM Automation OAS from gravitee-access-management and gravitee-api-management (needs a gh login)
+sync-oas: ## Write the AM Automation OAS at AM_OAS_BRANCH and the APIM one at APIM_REF (needs a gh login)
 	$(GH_RAW) "$(AM_OAS_URL)" > $(AM_OAS_FILE)
-	$(GH_RAW) "$(APIM_OAS_URL)" > $(APIM_OAS_FILE)
-
-.PHONY: sync-aim-oas
-sync-aim-oas: ## Download the AIM Automation OAS fragment from the private gravitee-gamma-module-aim (needs a gh login)
-	$(GH_RAW) "repos/gravitee-io/gravitee-gamma-module-aim/contents/src/main/resources/openapi/openapi-automation.yaml?ref=$(AIM_OAS_REF)" > $(AIM_OAS_FILE)
-
-.PHONY: verify-aim-oas
-verify-aim-oas: sync-aim-oas ## Fail if the committed AIM OAS differs from gravitee-gamma-module-aim at $(AIM_OAS_REF)
-	@git diff --exit-code -- $(AIM_OAS_FILE) || (echo "$(AIM_OAS_FILE) differs from gravitee-gamma-module-aim at $(AIM_OAS_REF)" && exit 1)
-
-.PHONY: sync-authz-oas
-sync-authz-oas: ## Download the AuthZ Automation OAS fragment from the private gravitee-gamma-module-authz (needs a gh login)
-	$(GH_RAW) "repos/gravitee-io/gravitee-gamma-module-authz/contents/src/main/resources/openapi/openapi-automation.yaml?ref=$(AUTHZ_OAS_REF)" > $(AUTHZ_OAS_FILE)
-
-.PHONY: verify-authz-oas
-verify-authz-oas: sync-authz-oas ## Fail if the committed AuthZ OAS differs from gravitee-gamma-module-authz at $(AUTHZ_OAS_REF)
-	@git diff --exit-code -- $(AUTHZ_OAS_FILE) || (echo "$(AUTHZ_OAS_FILE) differs from gravitee-gamma-module-authz at $(AUTHZ_OAS_REF)" && exit 1)
+	hack/scripts/sync-apim-oas.sh "$(APIM_REF)" $(APIM_OAS_DIR)
 
 .PHONY: check-oas
-check-oas: ## Fail if committed AM or APIM OAS differs from upstream $(AM_OAS_BRANCH) / $(APIM_OAS_BRANCH) (needs a gh login)
+check-oas: ## Fail if the committed AM or APIM OAS differs from AM_OAS_BRANCH / APIM_REF (needs a gh login)
 	$(GH_RAW) "$(AM_OAS_URL)" > /tmp/am-openapi.yaml
 	@diff -u $(AM_OAS_FILE) /tmp/am-openapi.yaml || { echo "OAS out of date. Run 'make sync-oas' and commit."; exit 1; }
-	$(GH_RAW) "$(APIM_OAS_URL)" > /tmp/apim-openapi.yaml
-	@diff -u $(APIM_OAS_FILE) /tmp/apim-openapi.yaml || { echo "OAS out of date. Run 'make sync-oas' and commit."; exit 1; }
+	@rm -rf /tmp/apim-openapi
+	hack/scripts/sync-apim-oas.sh "$(APIM_REF)" /tmp/apim-openapi
+	@diff -ru $(APIM_OAS_DIR) /tmp/apim-openapi || { echo "OAS out of date. Run 'make sync-oas' and commit."; exit 1; }
 
 .PHONY: generate
 generate: ## Run go generate across all modules

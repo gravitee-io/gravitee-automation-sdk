@@ -13,11 +13,12 @@
 # limitations under the License.
 
 # Every OAS is read through the GitHub API with a token, so a source repository turning private (as
-# gravitee-access-management did) keeps working. The token lives in Keeper, which only CircleCI can reach, so every
-# OAS check runs here. On pull requests, GitHub Actions triggers them (trigger=check_oas, verify_aim_oas or
-# verify_authz_oas, hack/scripts/verify-oas.mjs), as terraform-provider-apim does. The pipeline runs on main, and its
-# ref parameter is the pull request's head commit: main's code checks that commit's OAS files and upstream refs, read
-# as data by hack/scripts/use-pull-request-oas.sh.
+# gravitee-access-management did) keeps working. The token lives in Keeper, which only CircleCI can reach, so the
+# OAS check runs here. It needs read access to gravitee-access-management and to every gravitee-gamma-module-*
+# repository the APIM distribution pom pins. On pull requests, GitHub Actions triggers it (trigger=check_oas,
+# hack/scripts/verify-oas.mjs), as terraform-provider-apim does. The pipeline runs on main, and its ref parameter is the
+# pull request's head commit: main's code checks that commit's OAS files and upstream refs, read as data by
+# hack/scripts/use-pull-request-oas.sh.
 #
 # Daily OAS check: a CircleCI scheduled trigger (project settings, main, trigger=check_oas)
 # runs make check-oas and posts to Slack when it fails on main. The message reports drift, the usual cause:
@@ -35,8 +36,6 @@ parameters:
     default: none
     enum:
       - check_oas
-      - verify_aim_oas
-      - verify_authz_oas
       - none
   # Pull request head commit whose OAS files are checked; empty checks the checked-out files.
   ref:
@@ -55,7 +54,8 @@ commands:
 jobs:
   check-oas:
     docker:
-      - image: cimg/base:stable
+      # Go: hack/scripts/sync-apim-oas.sh merges the module fragments with common/cmd/mergespec.
+      - image: cimg/go:1.26
     resource_class: small
     steps:
       - checkout
@@ -102,36 +102,6 @@ jobs:
                     ]
                   }
 
-  verify-aim-oas:
-    docker:
-      - image: cimg/base:stable
-    resource_class: small
-    steps:
-      - checkout
-      - use-pull-request-oas
-      - keeper/env-export:
-          secret-url: keeper://TIlcGPFq4rN5GvgnZb9hng/field/password
-          var-name: GITHUB_TOKEN
-      - gh/setup
-      - run:
-          name: Verify the AI Management OAS fragment matches its tag
-          command: make verify-aim-oas
-
-  verify-authz-oas:
-    docker:
-      - image: cimg/base:stable
-    resource_class: small
-    steps:
-      - checkout
-      - use-pull-request-oas
-      - keeper/env-export:
-          secret-url: keeper://TIlcGPFq4rN5GvgnZb9hng/field/password
-          var-name: GITHUB_TOKEN
-      - gh/setup
-      - run:
-          name: Verify the Authorization OAS fragment matches its tag
-          command: make verify-authz-oas
-
 workflows:
   check-oas:
     when:
@@ -143,22 +113,3 @@ workflows:
           name: Check OAS matches upstream
           context: cicd-orchestrator
 
-  verify-aim-oas:
-    when:
-      equal:
-        - << pipeline.parameters.trigger >>
-        - verify_aim_oas
-    jobs:
-      - verify-aim-oas:
-          name: Verify AI Management OAS matches upstream
-          context: cicd-orchestrator
-
-  verify-authz-oas:
-    when:
-      equal:
-        - << pipeline.parameters.trigger >>
-        - verify_authz_oas
-    jobs:
-      - verify-authz-oas:
-          name: Verify Authorization OAS matches upstream
-          context: cicd-orchestrator

@@ -156,22 +156,25 @@ Not an API reference — generated methods and models live in `apim-sdk/pkg/sdk`
 
 ### Updating the spec
 
-The spec has three sources, merged by `common/cmd/mergespec` into `apim-sdk/openapi/openapi.yaml`:
+`apim-sdk/openapi/openapi.yaml` is the APIM Automation spec at the head of the APIM branch `APIM_REF`, set in the
+`Makefile` (`master` on `main`, its APIM branch on a release line), as a running APIM serves it. `make sync-oas` writes
+it and `make check-oas` fails when it differs, both through `hack/scripts/sync-apim-oas.sh`:
 
-| Source | Origin | Sync | Check |
-|--------|--------|------|-------|
-| `sources/apim.yaml` | `gravitee-api-management` `master` | `make sync-oas` | `make check-oas` |
-| `sources/aim.yaml` | private `gravitee-gamma-module-aim`, at `AIM_OAS_REF` | `make sync-aim-oas` | `make verify-aim-oas` |
-| `sources/authz.yaml` | private `gravitee-gamma-module-authz`, at `AUTHZ_OAS_REF` | `make sync-authz-oas` | `make verify-authz-oas` |
+| File | Content |
+|------|---------|
+| `sources/apim.yaml` | The core spec of `gravitee-api-management` at `APIM_REF` |
+| `sources/<module>.yaml` | The Automation fragment of each Gamma module `gravitee-apim-distribution/pom.xml` pins at `APIM_REF`, read from the module's repository at that tag |
+| `openapi.yaml` | Their merge by `common/cmd/mergespec` |
 
-Every target reads its source through the GitHub API, so it needs a `gh` login (or `GH_TOKEN`) with access to the
-source repo: `gravitee-access-management` and the gamma modules are private. CI runs every check in CircleCI, which
-holds the token in Keeper (as terraform-provider-apim does).
+The distribution pom is the only list of modules: nothing here names a module or its version. A pinned tag without a
+fragment (edge, esm) adds nothing; a pinned tag that does not exist fails the sync. The sync reads through the GitHub
+API, so it needs a `gh` login (or `GH_TOKEN`) that reads the private `gravitee-gamma-module-*` repositories, as AM's
+spec needs one for `gravitee-access-management`. CI runs the check in CircleCI, which holds the token in Keeper (as
+terraform-provider-apim does).
 
-Nothing bumps a fragment automatically, and `make verify-<module>-oas` only checks the committed file against its
-tag. To move one:
+To move with the branch:
 
-1. Set `AIM_OAS_REF` or `AUTHZ_OAS_REF` to the new tag, then run `make sync-<module>-oas generate`.
+1. Run `make sync-oas generate`.
 2. If a discriminated type gained a variant (e.g. a new upstream auth `type`), add it to `overlays/oneof.yaml` and to
    its `OneOf*` struct in `pkg/sdk/oneof.go`, with a round-trip test. Decoding an unknown `type` fails, so a missing
    variant breaks every resource that uses it. The AIM discriminators have no `oneOf` upstream: the overlay moves
@@ -235,9 +238,7 @@ It behaves like APIM:
 ```bash
 go test ./am-sdk/... ./apim-sdk/... ./am-mock-server/... ./apim-mock-server/... ./common/...
 go test ./am-mock-server/server/...
-make sync-oas          # AM_OAS_BRANCH / APIM_OAS_BRANCH to override; needs a gh login with access to gravitee-access-management
-make sync-aim-oas      # AIM_OAS_REF to override; needs a gh login with access to gravitee-gamma-module-aim
-make sync-authz-oas    # AUTHZ_OAS_REF to override; needs a gh login with access to gravitee-gamma-module-authz
+make sync-oas          # AM_OAS_BRANCH / APIM_REF to override; needs a gh login with access to gravitee-access-management and the gamma modules
 make generate
 ```
 
@@ -245,7 +246,7 @@ make generate
 
 ## Code generation
 
-Specs: `am-sdk/openapi/openapi.yaml` and `apim-sdk/openapi/openapi.yaml` (merged from `apim-sdk/openapi/sources/`).
+Specs: `am-sdk/openapi/openapi.yaml` and `apim-sdk/openapi/openapi.yaml` (merged by `make sync-oas` from `apim-sdk/openapi/sources/`).
 Overlays reshape them; `oapi-codegen` emits clients and the mock server.
 
 Do not edit `*.gen.go`.
