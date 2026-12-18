@@ -23,6 +23,17 @@ import (
 	"github.com/gravitee-io/gravitee-automation-sdk/giops/pkg/modules/apim/internal"
 )
 
+// McpProxy is the file of an MCP proxy. It decodes as a State, so that what get prints can be applied back:
+// Spec drops the read-only fields AIM refuses in a PUT, such as the entityId of a studio's tools.
+type McpProxy struct {
+	apimsdk.AimMcpProxyState
+}
+
+// Identity returns the hrid.
+func (p McpProxy) Identity() string {
+	return p.Hrid
+}
+
 func McpProxyColumns() []*res.Column {
 	return []*res.Column{
 		res.NewColumnFromField("Hrid"),
@@ -62,7 +73,7 @@ func DeleteMcpProxy(ctx context.Context, _ core.Module, _ res.Kind, id string) e
 }
 
 func putMcpProxy(ctx context.Context, dryRun bool, kind res.Kind) (*apimsdk.UpsertAimMcpProxyResponse, error) {
-	body := *kind.GetObject().(*apimsdk.AimMcpProxy)
+	body := kind.GetObject().(*McpProxy).Spec()
 	params := &apimsdk.UpsertAimMcpProxyParams{DryRun: &dryRun}
 	response, err := internal.Client(ctx).UpsertAimMcpProxyWithResponse(ctx, params, body)
 	if err != nil {

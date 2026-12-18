@@ -17,6 +17,8 @@ entityId: mcp-proxy.giops
 name: Giops MCP proxy
 contextPath: /giops-mcp
 mode: PROXY
+proxy:
+  serverUrl: https://mcp.example.com/mcp
 plans:
   - name: Keyless
     security:

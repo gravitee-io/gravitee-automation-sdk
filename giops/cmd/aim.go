@@ -27,7 +27,7 @@ func registerAIMResourceConfigs(aimModule core.Module, main *cobra.Command) {
 
 	registry.RegisterResource(resources.Command{
 		Module: aimModule,
-		Kind:   *resources.NewKind[apimsdk.AimMcpProxy]("mcp-proxies"),
+		Kind:   *resources.NewKind[aim.McpProxy]("mcp-proxies"),
 		Getter: resources.Getter{
 			Get:     aim.GetMcpProxy,
 			Columns: aim.McpProxyColumns,

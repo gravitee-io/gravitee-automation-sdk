@@ -24,6 +24,7 @@ package test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -220,7 +221,11 @@ func liveAPI(live config.CLIConfig, module string) (apicontext.APIContext, bool)
 // deleteTestResources deletes what the tests create, ignoring what does not exist.
 func (c cli) deleteTestResources(module string) {
 	for _, resource := range liveResources[module] {
-		c.run(append([]string{module, "delete", "-y"}, resource...)...)
+		args := append([]string{module, "delete"}, resource...)
+		r := c.run(append(args, "--yes")...)
+		if r.err != nil && !strings.Contains(r.err.Error(), "HTTP 404") {
+			c.t.Errorf("cannot delete the test resource %v: %v", resource, r.err)
+		}
 	}
 }
 
@@ -264,7 +269,7 @@ func (c cli) runWithInput(input string, args ...string) result {
 	giops.SetIn(strings.NewReader(input))
 	giops.SetOut(&out)
 	giops.SetErr(&out)
-	err := giops.ExecuteContext(c.t.Context())
+	err := giops.ExecuteContext(context.WithoutCancel(c.t.Context())) // the live clean up runs after it is cancelled
 	return result{out: out.String(), err: err}
 }
 

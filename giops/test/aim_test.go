@@ -14,10 +14,16 @@
 
 package test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
 
 func TestAIMCheck(t *testing.T) {
-	newGammaCLI(t, "aim").mustRun("aim", "check")
+	out := newGammaCLI(t, "aim").mustRun("aim", "check")
+
+	assert.Contains(t, out, "module aim is accessible")
 }
 
 func TestAIMMcpProxy(t *testing.T) {
@@ -31,6 +37,18 @@ func TestAIMMcpProxy(t *testing.T) {
 		header:   `HRID\s+ENTITYID\s+MODE\s+CONTEXTPATH\s+STATE`,
 		row:      `giops-mcp-proxy\s+mcp-proxy.giops\s+PROXY\s+/giops-mcp`,
 	})
+}
+
+func TestAIMApplyAnExportedStudioProxy(t *testing.T) {
+	requireMock(t, "the MCP server in testdata has no tools to discover")
+	giops := newGammaCLI(t, "aim")
+	giops.mustRun("aim", "apply", "mcp-servers", "-f", testdata(t, "aim/mcp-server.yaml"), "--yes")
+
+	giops.mustRun("aim", "apply", "mcp-proxies", "-f", testdata(t, "aim/exported-studio-proxy.yaml"), "--yes")
+
+	studio := giops.getJSON("aim", "mcp-proxies", "giops-studio")["studio"].(map[string]any)
+	assert.Equal(t, []any{map[string]any{"server": "giops-mcp-server", "tool": "echo", "alias": "say"}}, studio["tools"],
+		"AIM refuses a tool's entityId")
 }
 
 func TestAIMMcpServer(t *testing.T) {
