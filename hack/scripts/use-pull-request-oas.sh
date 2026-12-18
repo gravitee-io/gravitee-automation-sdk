@@ -14,10 +14,10 @@
 # limitations under the License.
 
 # Puts a pull request's committed OAS files in the work tree and the index, so the OAS checks of the checked-out code
-# compare them with upstream. PR_REF is the pull request's head commit. Only the OAS files and the upstream branch and
-# ref values of the pull request's Makefile are read, as data: nothing else from the pull request is checked out or run.
-# With no PR_REF (the daily check), the checked-out files are used. The values go to BASH_ENV, read by later CircleCI
-# steps, and override the Makefile's ?= defaults.
+# compare them with upstream. PR_REF is the pull request's head commit. This script takes only the OAS files and the
+# upstream branch and ref values of the Makefile from that commit, as data, and runs nothing from it. The branch whose
+# config and scripts the pipeline runs is set in verify-oas.mjs. With no PR_REF (the daily check), the checked-out files
+# are used. The values go to BASH_ENV, read by later CircleCI steps, and override the Makefile's ?= defaults.
 
 set -euo pipefail
 
@@ -40,6 +40,15 @@ if [[ ! "$PR_REF" =~ ^[0-9a-f]{40}$ ]]; then
 fi
 
 git fetch --quiet --no-tags origin "$PR_REF"
+
+# The checks read and write these paths, so each one must be a regular file, not a symbolic link.
+for file in "${OAS_FILES[@]}"; do
+  mode=$(git ls-tree "$PR_REF" -- "$file" | cut -d' ' -f1)
+  if [[ "$mode" != 100644 ]]; then
+    echo "$file must be a regular file with mode 100644 in $PR_REF, found ${mode:-no file}" >&2
+    exit 1
+  fi
+done
 git checkout "$PR_REF" -- "${OAS_FILES[@]}"
 
 makefile=$(git show "$PR_REF:Makefile")
