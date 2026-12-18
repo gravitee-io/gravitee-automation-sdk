@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/gravitee-io/gravitee-automation-sdk/compare/am-mock-server/v1.8.0...am-mock-server/v1.9.0) (2026-12-18)
+
+
+### Features
+
+* **am-mock-server:** listen on 127.0.0.1 by default, add --host (GKO-3530) ([a6003de](https://github.com/gravitee-io/gravitee-automation-sdk/commit/a6003dedc784debdb92086d245b2b8eb9d14e903))
+
 ## [1.8.0](https://github.com/gravitee-io/gravitee-automation-sdk/compare/am-mock-server/v1.7.1...am-mock-server/v1.8.0) (2026-11-26)
 
 
