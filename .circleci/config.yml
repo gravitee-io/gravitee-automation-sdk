@@ -71,33 +71,36 @@ jobs:
       - run:
           name: Compare the committed OAS with upstream
           command: make check-oas
-      - slack/notify:
-          channel: C0CD7HY4PUJ
-          event: fail
-          # Pull request runs report in GitHub, only the daily run on main posts here.
-          branch_pattern: "main"
-          custom: |
-            {
-              "blocks": [
-                {
-                  "type": "section",
-                  "text": {
-                    "type": "mrkdwn",
-                    "text": ":red_circle: *Automation SDK*: Repository OAS differs from upstream\n*Branch*: ${CIRCLE_BRANCH}"
+      # Only the daily check posts to Slack. A pull request's check runs on main too, with a ref, and reports in GitHub.
+      - unless:
+          condition: << pipeline.parameters.ref >>
+          steps:
+            - slack/notify:
+                channel: C0CD7HY4PUJ
+                event: fail
+                branch_pattern: "main"
+                custom: |
+                  {
+                    "blocks": [
+                      {
+                        "type": "section",
+                        "text": {
+                          "type": "mrkdwn",
+                          "text": ":red_circle: *Automation SDK*: Repository OAS differs from upstream\n*Branch*: ${CIRCLE_BRANCH}"
+                        }
+                      },
+                      {
+                        "type": "actions",
+                        "elements": [
+                          {
+                            "type": "button",
+                            "text": { "type": "plain_text", "text": "CircleCI job" },
+                            "url": "${CIRCLE_BUILD_URL}"
+                          }
+                        ]
+                      }
+                    ]
                   }
-                },
-                {
-                  "type": "actions",
-                  "elements": [
-                    {
-                      "type": "button",
-                      "text": { "type": "plain_text", "text": "CircleCI job" },
-                      "url": "${CIRCLE_BUILD_URL}"
-                    }
-                  ]
-                }
-              ]
-            }
 
   verify-aim-oas:
     docker:
