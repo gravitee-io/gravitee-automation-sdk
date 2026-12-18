@@ -62,7 +62,7 @@ func TestAMApplyDomain(t *testing.T) {
 	domain := giops.getJSON("am", "domains", "giops-domain")
 	assert.Equal(t, "Giops domain", domain["name"])
 	assert.Equal(t, "/giops", domain["path"])
-	assert.Equal(t, "default", domain["dataPlaneId"])
+	assert.Equal(t, dataPlane, domain["dataPlaneId"])
 	assert.Equal(t, true, domain["enabled"])
 }
 
@@ -167,14 +167,14 @@ func TestAMGetDomainAsYAMLCanBeAppliedBack(t *testing.T) {
 	giops := newAMCLI(t)
 	giops.mustRun("am", "apply", "domains", "-f", testdata(t, "am/domain.yaml"), "--yes")
 	exported := giops.mustRun("am", "get", "domains", "giops-domain", "-o", "yaml")
-	assert.Contains(t, exported, "dataPlaneId: default")
+	assert.Contains(t, exported, "dataPlaneId: "+dataPlane)
 
 	giops.mustRun("am", "delete", "domains", "-y", "giops-domain")
 	file := filepath.Join(t.TempDir(), "exported.yaml")
 	require.NoError(t, os.WriteFile(file, []byte(exported), 0o600))
 	giops.mustRun("am", "apply", "domains", "-f", file, "--yes")
 
-	assert.Equal(t, "default", giops.getJSON("am", "domains", "giops-domain")["dataPlaneId"])
+	assert.Equal(t, dataPlane, giops.getJSON("am", "domains", "giops-domain")["dataPlaneId"])
 }
 
 func TestAMListDomains(t *testing.T) {

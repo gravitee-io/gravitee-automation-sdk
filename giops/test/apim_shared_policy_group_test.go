@@ -30,5 +30,5 @@ func TestAPIMSharedPolicyGroup(t *testing.T) {
 }
 
 func TestAPIMDeleteSharedPolicyGroupWithItsDryRun(t *testing.T) {
-	testDeleteDryRun(t, "apim", "shared-policy-groups", "apim/shared-policy-group.yaml", "giops-spg")
+	testDeleteDryRun(t, newAPIMCLI, "apim", "shared-policy-groups", "apim/shared-policy-group.yaml", "giops-spg")
 }

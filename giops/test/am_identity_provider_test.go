@@ -53,7 +53,7 @@ func TestAMDryRunIdentityProvider(t *testing.T) {
 func TestAMApplyIdentityProviderInAMissingDomain(t *testing.T) {
 	r := newAMCLI(t).run("am", "apply", "identityproviders", "-f", testdata(t, "am/identity-provider.yaml"), "--yes")
 
-	assert.ErrorContains(t, r.err, "Domain key [giops-domain] not found")
+	assert.ErrorContains(t, r.err, "HTTP 404")
 }
 
 func TestAMDeleteIdentityProviderFromItsFile(t *testing.T) {

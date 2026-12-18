@@ -52,6 +52,7 @@ func TestAIMApplyAnExportedStudioProxy(t *testing.T) {
 }
 
 func TestAIMMcpServer(t *testing.T) {
+	requireMock(t, "AIM connects to the MCP server, and the one in testdata does not exist")
 	testGammaResource(t, gammaResource{
 		module:   "aim",
 		resource: "mcp-servers",

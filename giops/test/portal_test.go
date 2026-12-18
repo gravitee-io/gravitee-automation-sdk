@@ -28,6 +28,7 @@ func newPortalCLIWithPortal(t *testing.T) cli {
 	giops := newGammaCLI(t, "portal")
 	giops.mustRun("portal", "apply", "portals", "-f", testdata(t, "portal/portal.yaml"), "--yes")
 	giops.mustRun("apim", "apply", "apis", "-f", testdata(t, "apim/api.yaml"), "--yes")
+	t.Cleanup(func() { giops.mustRun("apim", "delete", "apis", "giops-api", "--yes") })
 	return giops
 }
 
@@ -112,6 +113,7 @@ func TestPortalListing(t *testing.T) {
 }
 
 func TestPortalFlagWinsOverTheFile(t *testing.T) {
+	requireMock(t, "APIM has one portal per environment")
 	giops := newPortalCLIWithPortal(t)
 	giops.mustRun("portal", "apply", "portals", "-f", testdata(t, "portal/other-portal.yaml"), "--yes")
 
@@ -122,6 +124,7 @@ func TestPortalFlagWinsOverTheFile(t *testing.T) {
 }
 
 func TestPortalDeletePortalRemovesItsChildren(t *testing.T) {
+	requireMock(t, "APIM keeps the documentations of a deleted portal")
 	giops := newPortalCLIWithPortal(t)
 	children := []struct{ resource, file, hrid string }{
 		{"documentations", "portal/documentation.yaml", "giops-guide"},

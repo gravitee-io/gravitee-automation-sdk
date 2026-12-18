@@ -26,10 +26,18 @@ func TestAuthzCheck(t *testing.T) {
 	assert.Contains(t, out, "module authz is accessible")
 }
 
+// newAuthzCLIWithPdp returns a CLI with the PDP gateway the schemas, entities and policies target.
+func newAuthzCLIWithPdp(t *testing.T) cli {
+	giops := newGammaCLI(t, "authz")
+	giops.mustRun("authz", "apply", "pdps", "-f", testdata(t, "authz/pdp.yaml"), "--yes")
+	return giops
+}
+
 func TestAuthzSchema(t *testing.T) {
 	testGammaResource(t, gammaResource{
 		module:   "authz",
 		resource: "schemas",
+		setup:    newAuthzCLIWithPdp,
 		file:     "authz/schema.yaml",
 		hrid:     "giops-schema",
 		field:    "name",
@@ -56,6 +64,7 @@ func TestAuthzEntity(t *testing.T) {
 	testGammaResource(t, gammaResource{
 		module:   "authz",
 		resource: "entities",
+		setup:    newAuthzCLIWithPdp,
 		file:     "authz/entity.yaml",
 		hrid:     "giops-entity",
 		field:    "entityId",
@@ -69,6 +78,7 @@ func TestAuthzPolicy(t *testing.T) {
 	testGammaResource(t, gammaResource{
 		module:   "authz",
 		resource: "policies",
+		setup:    newAuthzCLIWithPdp,
 		file:     "authz/policy.yaml",
 		hrid:     "giops-policy",
 		field:    "name",
@@ -79,13 +89,17 @@ func TestAuthzPolicy(t *testing.T) {
 }
 
 func TestAuthzDeleteWithItsDryRun(t *testing.T) {
-	for _, r := range []struct{ resource, file, hrid string }{
-		{"pdps", "authz/pdp.yaml", "giops-pdp"},
-		{"entities", "authz/entity.yaml", "giops-entity"},
-		{"policies", "authz/policy.yaml", "giops-policy"},
+	withoutPdp := func(t *testing.T) cli { return newGammaCLI(t, "authz") }
+	for _, r := range []struct {
+		resource, file, hrid string
+		start                func(*testing.T) cli
+	}{
+		{"pdps", "authz/pdp.yaml", "giops-pdp", withoutPdp},
+		{"entities", "authz/entity.yaml", "giops-entity", newAuthzCLIWithPdp},
+		{"policies", "authz/policy.yaml", "giops-policy", newAuthzCLIWithPdp},
 	} {
 		t.Run(r.resource, func(t *testing.T) {
-			testDeleteDryRun(t, "authz", r.resource, r.file, r.hrid)
+			testDeleteDryRun(t, r.start, "authz", r.resource, r.file, r.hrid)
 		})
 	}
 }

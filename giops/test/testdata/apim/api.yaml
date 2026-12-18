@@ -30,10 +30,10 @@ endpointGroups:
         type: http-proxy
 plans:
   - hrid: giops-plan
-    name: Keyless
+    name: API key
     status: PUBLISHED
     type: API
     mode: STANDARD
     validation: AUTO
     security:
-      type: KEY_LESS
+      type: API_KEY

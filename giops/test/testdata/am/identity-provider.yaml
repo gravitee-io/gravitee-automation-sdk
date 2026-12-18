@@ -19,4 +19,6 @@ type: inline-am-idp
 configuration:
   users:
     - username: alice
+      firstname: Alice
+      lastname: Martin
       password: alice-password

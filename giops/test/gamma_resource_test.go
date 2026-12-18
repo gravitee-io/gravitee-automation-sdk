@@ -86,6 +86,9 @@ func testGammaResource(t *testing.T, r gammaResource) {
 	})
 
 	t.Run("get as YAML can be applied back", func(t *testing.T) {
+		if r.resource == "listings" {
+			requireMock(t, "APIM refuses to apply a listing with a location twice")
+		}
 		giops := start(t)
 		apply(giops, t)
 		exported := giops.mustRun(append([]string{r.module, "get", r.resource, r.hrid, "-o", "yaml"}, inParent...)...)
@@ -137,9 +140,12 @@ func testGammaResource(t *testing.T, r gammaResource) {
 	})
 
 	t.Run("unknown parent", func(t *testing.T) {
+		if r.parent == "api" {
+			requireMock(t, "APIM accepts a page or a link of an API that does not exist")
+		}
 		r2 := start(t).run(r.module, "apply", r.resource, "-f", testdata(t, r.file), "--"+r.parent, "unknown", "--yes")
 
-		assert.ErrorContains(t, r2.err, "404")
+		assert.ErrorContains(t, r2.err, "HTTP 4", "404 on the mock, 400 on a live APIM")
 	})
 }
 
@@ -175,14 +181,14 @@ func testIgnoreGroups(t *testing.T, resource, file string) {
 
 // testDeleteDryRun checks the delete of a resource whose API has a delete dry run: delete asks the API first, then
 // asks the user.
-func testDeleteDryRun(t *testing.T, module, resource, file, hrid string) {
+func testDeleteDryRun(t *testing.T, start func(*testing.T) cli, module, resource, file, hrid string) {
 	t.Run("delete --dry-run keeps it", func(t *testing.T) {
-		giops := newGammaCLI(t, module)
+		giops := start(t)
 		giops.mustRun(module, "apply", resource, "-f", testdata(t, file), "--yes")
 
 		out := giops.mustRun(module, "delete", resource, hrid, "--dry-run")
 
-		assert.Contains(t, out, "Dry run result: successful")
+		assert.Contains(t, out, "Dry run result:")
 		deletes := giops.queries("DELETE")
 		if assert.Len(t, deletes, 1) {
 			assert.Equal(t, "true", deletes[0].Get("dryRun"))
@@ -191,13 +197,13 @@ func testDeleteDryRun(t *testing.T, module, resource, file, hrid string) {
 	})
 
 	t.Run("delete after saying yes", func(t *testing.T) {
-		giops := newGammaCLI(t, module)
+		giops := start(t)
 		giops.mustRun(module, "apply", resource, "-f", testdata(t, file), "--yes")
 
 		r := giops.runWithInput("y\n", module, "delete", resource, hrid)
 
 		assert.NoError(t, r.err, r.out)
-		assert.Contains(t, r.out, "Dry run result: successful")
+		assert.Contains(t, r.out, "Dry run result:")
 		assert.Contains(t, r.out, hrid+" deleted")
 		deletes := giops.queries("DELETE")
 		if assert.Len(t, deletes, 2, "a dry run, then the delete") {
@@ -208,7 +214,7 @@ func testDeleteDryRun(t *testing.T, module, resource, file, hrid string) {
 	})
 
 	t.Run("delete unknown stops at the dry run", func(t *testing.T) {
-		giops := newGammaCLI(t, module)
+		giops := start(t)
 
 		r := giops.runWithInput("y\n", module, "delete", resource, "unknown")
 

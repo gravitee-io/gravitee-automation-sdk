@@ -24,6 +24,7 @@ package test
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -57,6 +58,11 @@ func TestMain(m *testing.M) {
 
 // liveConfig is the config file naming the live servers, or empty to run against mock servers.
 var liveConfig = os.Getenv("GIOPS_LIVE_CONFIG")
+
+const defaultDataPlane = "default"
+
+// dataPlane is the AM data plane of the test domains: GIOPS_LIVE_DATA_PLANE when the live environment has another one.
+var dataPlane = cmp.Or(os.Getenv("GIOPS_LIVE_DATA_PLANE"), defaultDataPlane)
 
 // liveResources are what the tests create, as delete arguments. On a live server they are
 // deleted before each test, for leftovers of a failed run, and after it.
@@ -135,6 +141,13 @@ type recorder struct {
 	urls map[string][]*url.URL
 }
 
+// reset forgets the requests recorded so far.
+func (r *recorder) reset() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.urls = map[string][]*url.URL{}
+}
+
 func record(next http.Handler) (*recorder, http.Handler) {
 	rec := &recorder{urls: map[string][]*url.URL{}}
 	return rec, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -205,6 +218,7 @@ func newLiveCLI(t *testing.T, module string) cli {
 
 	c := newCLI(t, module, proxy, server.Path, api)
 	c.deleteTestResources(module)
+	c.requests.reset()
 	t.Cleanup(func() { c.deleteTestResources(module) })
 	return c
 }
@@ -291,9 +305,13 @@ func (c cli) getJSON(module, subject, id string, flags ...string) map[string]any
 }
 
 // requireAbsent fails the test if the resource can be read. flags are added to the command, such as parents.
+// An archived application is absent: that is how APIM deletes one.
 func (c cli) requireAbsent(module, subject, id string, flags ...string) {
 	c.t.Helper()
 	r := c.run(append([]string{module, "get", subject, id, "-o", "json"}, flags...)...)
+	if r.err == nil && module == "apim" && subject == "applications" && strings.Contains(r.out, `"status": "ARCHIVED"`) {
+		return
+	}
 	require.Errorf(c.t, r.err, "%s %s should not exist, got:\n%s", subject, id, r.out)
 }
 
@@ -315,5 +333,21 @@ func TestMissingConfigFile(t *testing.T) {
 func testdata(t *testing.T, name string) string {
 	path, err := filepath.Abs(filepath.Join("testdata", name))
 	require.NoError(t, err)
+	if strings.HasPrefix(name, "am/") && dataPlane != defaultDataPlane {
+		return withDataPlane(t, path)
+	}
 	return path
+}
+
+// withDataPlane copies a domain file, on the data plane of the live AM environment.
+func withDataPlane(t *testing.T, file string) string {
+	content, err := os.ReadFile(file)
+	require.NoError(t, err)
+	content = []byte(strings.NewReplacer(
+		"dataPlaneId: "+defaultDataPlane, "dataPlaneId: "+dataPlane,
+		`"dataPlaneId": "`+defaultDataPlane+`"`, `"dataPlaneId": "`+dataPlane+`"`,
+	).Replace(string(content)))
+	copied := filepath.Join(t.TempDir(), filepath.Base(file))
+	require.NoError(t, os.WriteFile(copied, content, 0o600))
+	return copied
 }

@@ -76,6 +76,9 @@ func testDomainChild(t *testing.T, child domainChild) {
 	})
 
 	t.Run("get as YAML can be applied back", func(t *testing.T) {
+		if child.resource == "certificates" {
+			requireMock(t, "AM masks the keystore it returns")
+		}
 		giops := setup(t)
 		apply(giops, t)
 		exported := giops.mustRun(append([]string{"am", "get", child.resource, child.key, "-o", "yaml"}, inDomain...)...)
