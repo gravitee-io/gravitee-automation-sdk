@@ -28,13 +28,13 @@ Each module gets its own semver tag: `am-sdk/v0.2.0`, `common/v0.1.3`, `am-mock-
 
 Release artifact is the git tag + GitHub Release with changelog. No binaries — Go resolves the source from the module proxy.
 
-### Binaries (`am-mock-server`)
+### Binaries (`am-mock-server`, `apim-mock-server`, `giops`)
 
 Same as libraries, plus [goreleaser](https://goreleaser.com/) cross-compiles binaries (darwin/linux × amd64/arm64) and uploads them to the GitHub Release.
 
 ## Auto-bump Dependencies
 
-When `common` or `am-sdk` is released, a GitHub Actions workflow automatically:
+When `common`, an SDK or a mock server is released, a GitHub Actions workflow automatically:
 
 1. Updates `go.mod` in dependent modules (`go mod edit -require` + `go mod tidy`)
 2. Opens a PR with `fix(deps): update <module> to <version>`
@@ -46,7 +46,7 @@ When `common` or `am-sdk` is released, a GitHub Actions workflow automatically:
 |---|---|
 | `release-please-config.json` | Per-module release config (release type, component names) |
 | `.release-please-manifest.json` | Current version of each module |
-| `am-mock-server/.goreleaser.yml` | Cross-compilation config for binary releases |
+| `am-mock-server/.goreleaser.yml`, `apim-mock-server/.goreleaser.yml`, `giops/.goreleaser.yml` | Cross-compilation config for binary releases |
 
 ## First Release
 

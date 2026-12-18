@@ -32,7 +32,7 @@ am:
   auth:
     bearer_token: my-am-token
 
-# APIM: `giops apim ...`
+# APIM: `giops apim ...`, `giops portal ...`, `giops aim ...` and `giops authz ...`
 gamma:
   # APIM Automation API root, without the organization and environment.
   base_url: http://localhost:8083/automation

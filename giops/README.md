@@ -5,13 +5,15 @@ API Management (APIM). It reads, applies and deletes resources described in YAML
 
 > **Experimental.** giops is a proof of concept: commands, flags and file formats may change.
 
+[DESIGN.md](DESIGN.md) explains how it works inside, and how to add a resource.
+
 ## Install
 
 Download the archive for your platform from the `giops/vX.Y.Z` releases of this repository, or build it
 from a clone:
 
 ```bash
-go build -o giops ./giops
+go install ./giops   # into $(go env GOPATH)/bin
 ```
 
 `giops --version` prints the release.
@@ -86,108 +88,126 @@ giops am check
 
 ## Commands
 
-Commands read `giops <module> <verb> <resource>`:
+| Command | Does |
+|---------|------|
+| `giops <module> check` | Tells whether the module's configuration works |
+| `giops <module> get <resource> [id]` | Reads one resource, or lists them |
+| `giops <module> apply <resource> -f <file>` | Creates or updates a resource |
+| `giops <module> delete <resource> <id>` | Deletes a resource |
+| `giops completion <shell>` | Prints the completion script of bash, zsh, fish or powershell |
+
+The modules are `am`, `apim`, `portal`, `aim` and `authz`. See [Options](#options) for the flags and
+[Resources](#resources) for the resources.
 
 ```bash
-giops am get domains
-giops apim apply groups -f group.yaml
-```
-
-### check
-
-`giops <module> check` connects to the module and tells whether the configuration works: the server is
-reachable and accepts the credentials, organization and environment.
-
-### get
-
-`giops <module> get <resource>` lists the resources, where the API can list them (AM only);
-`giops <module> get <resource> <id>` reads one.
-
-| Flag | Meaning |
-|------|---------|
-| `-o`, `--output` | `yaml` or `json` instead of a table. The YAML and JSON output can be applied back |
-
-### apply
-
-`giops <module> apply <resource> -f <file>` creates the resource, or updates it when it exists. The file
-holds one resource, in YAML or JSON, with the same field names as the API.
-
-By default, apply first runs a dry run: the server validates the resource without saving it, and giops
-prints its errors and warnings. Errors stop there. Otherwise giops asks before applying; any answer other
-than `y` or `yes` applies nothing.
-
-| Flag | Meaning |
-|------|---------|
-| `-f`, `--file` | File of the resource to apply (required) |
-| `-d`, `--dry-run` | Stop after the dry run |
-| `-y`, `--yes` | Apply at once, without the dry run or the question |
-
-### delete
-
-`giops <module> delete <resource> <id>` deletes the resource.
-
-Like apply, delete asks before deleting; any answer other than `y` or `yes` deletes nothing. When the API
-has a delete dry run for the resource, giops runs it first and prints its result; errors stop there. These
-resources have one: APIM `shared-policy-groups`, and AuthZ `pdps`, `entities` and `policies` (a PDP gateway
-delete is refused while a policy or an entity targets only that gateway).
-
-| Flag | Meaning |
-|------|---------|
-| `-i`, `--id` | Id of the resource to delete, instead of the argument |
-| `-f`, `--file` | File of the resource to delete: its id is read from the file |
-| `-d`, `--dry-run` | Stop after the dry run, or before the question when there is no dry run |
-| `-y`, `--yes` | Delete at once, without the dry run or the question |
-
-## Resources
-
-Parents are the resources a resource lives in; see [Parents](#parents). Only AM resources can be listed:
-the APIM Automation API has no list endpoint, so APIM `get` needs an id.
-
-| Module | Resource | Id | Parents | List | Example |
-|--------|----------|----|---------|------|---------|
-| `am` | `domains` | `key` | — | yes | [examples/am/domain.yaml](examples/am/domain.yaml) |
-| `am` | `identityproviders` | `key` | `domain` | yes | [examples/am/identity-provider.yaml](examples/am/identity-provider.yaml) |
-| `am` | `reporters` | `key` | `domain` | yes | [examples/am/reporter.yaml](examples/am/reporter.yaml) |
-| `am` | `certificates` | `key` | `domain` | yes | [examples/am/certificate.yaml](examples/am/certificate.yaml) |
-| `am` | `applications` | `key` | `domain` | yes | [examples/am/application.yaml](examples/am/application.yaml) |
-| `am` | `secrets` | `key` | `application`, `domain` | yes | [examples/am/secret.yaml](examples/am/secret.yaml) |
-| `am` | `dataplanes` | `id` | — | yes | [examples/am/dataplane.yaml](examples/am/dataplane.yaml) |
-| `apim` | `groups` | `hrid` | — | no | [examples/apim/group.yaml](examples/apim/group.yaml) |
-| `apim` | `apis` | `hrid` | — | no | [examples/apim/api.yaml](examples/apim/api.yaml) |
-| `apim` | `documentations` | `hrid` | `api` | no | [examples/apim/api-documentation.yaml](examples/apim/api-documentation.yaml) |
-| `apim` | `links` | `hrid` | `api` | no | [examples/apim/api-link.yaml](examples/apim/api-link.yaml) |
-| `apim` | `applications` | `hrid` | — | no | [examples/apim/application.yaml](examples/apim/application.yaml) |
-| `apim` | `subscriptions` | `hrid` | `api` | no | [examples/apim/subscription.yaml](examples/apim/subscription.yaml) |
-| `apim` | `dictionaries` | `hrid` | — | no | [examples/apim/dictionary.yaml](examples/apim/dictionary.yaml) |
-| `apim` | `shared-policy-groups` | `hrid` | — | no | [examples/apim/shared-policy-group.yaml](examples/apim/shared-policy-group.yaml) |
-| `portal` | `portals` | `hrid` | — | no | [examples/portal/portal.yaml](examples/portal/portal.yaml) |
-| `portal` | `themes` | `hrid` | — | no | [examples/portal/theme.yaml](examples/portal/theme.yaml) |
-| `portal` | `documentations` | `hrid` | `portal` | no | [examples/portal/documentation.yaml](examples/portal/documentation.yaml) |
-| `portal` | `links` | `hrid` | `portal` | no | [examples/portal/link.yaml](examples/portal/link.yaml) |
-| `portal` | `listings` | `hrid` | `portal` | no | [examples/portal/listing.yaml](examples/portal/listing.yaml) |
-| `aim` | `mcp-proxies` | `hrid` | — | no | [examples/aim/mcp-proxy.yaml](examples/aim/mcp-proxy.yaml) |
-| `aim` | `mcp-servers` | `hrid` | — | no | [examples/aim/mcp-server.yaml](examples/aim/mcp-server.yaml) |
-| `authz` | `pdps` | `hrid` | — | no | [examples/authz/pdp.yaml](examples/authz/pdp.yaml) |
-| `authz` | `schemas` | `hrid` | — | no | [examples/authz/schema.yaml](examples/authz/schema.yaml) |
-| `authz` | `entities` | `hrid` | — | no | [examples/authz/entity.yaml](examples/authz/entity.yaml) |
-| `authz` | `policies` | `hrid` | — | no | [examples/authz/policy.yaml](examples/authz/policy.yaml) |
-
-```bash
+giops am check
 giops am apply domains -f examples/am/domain.yaml
 giops am get domains
 giops am get domains example-domain -o yaml
 giops am delete domains example-domain
 ```
 
-## Resources with additional options
+### check
+
+`check` prints `module <module> is accessible` when the server is reachable and accepts the credentials,
+organization and environment, and fails otherwise.
+
+### get
+
+`get <resource>` lists the resources, where the API can list them (AM only); `get <resource> <id>` reads
+one. It prints a table, or YAML or JSON with `-o`.
+
+The YAML or JSON of one resource can be applied back, with these limits:
+
+- The API does not return the parents a resource lives in. Give them again with their options:
+
+  ```bash
+  giops am get reporters example-reporter --domain example-domain -o yaml > reporter.yaml
+  giops am apply reporters -f reporter.yaml --domain example-domain
+  ```
+- AM `secrets` come back without their value, see [below](#am-client-secrets-write-only-value).
+- The API never returns credentials, such as the token of an AIM `mcp-proxies` upstream. Add them to the file
+  again, or the apply is refused.
+
+### apply
+
+The file holds one resource, in YAML or JSON, with the same field names as the API.
+
+By default, apply first runs a dry run: the server validates the resource without saving it, and giops
+prints its errors and warnings. Errors stop there. Otherwise giops asks `Apply?`; any answer other than
+`y` or `yes` applies nothing. Without a terminal to answer, as in CI, use `--yes`: no answer means no, and
+giops still exits with 0.
+
+### delete
+
+Like apply, delete asks first (`Delete?`); any answer other than `y` or `yes` deletes nothing. When the API
+has a delete dry run for the resource, giops runs it before asking and prints its result; errors stop there
+(a PDP gateway delete is refused while a policy or an entity targets only that gateway).
+
+The resource is the one in `--file`, else the `--id`, else the argument.
+
+## Options
+
+| Option | Commands | Default | Meaning |
+|--------|----------|---------|---------|
+| `-c`, `--config` | all | `./config.yaml` | Configuration file |
+| `-h`, `--help` | all | | Print the help of the command |
+| `-v`, `--version` | `giops` alone | | Print the release |
+| `-o`, `--output` | `get` | table | `yaml` or `json` instead of a table |
+| `-f`, `--file` | `apply` (required), `delete` | | File of the resource. delete reads the id and the parents from it |
+| `-i`, `--id` | `delete` | | Id of the resource to delete, instead of the argument |
+| `-d`, `--dry-run` | `apply`, `delete` | `false` | Stop after the dry run, or before the question when there is none. Not with `--yes` |
+| `-y`, `--yes` | `apply`, `delete` | `false` | Act at once, without the dry run or the question. Not with `--dry-run` |
+| `--domain` | `get`, `apply`, `delete` | from the file | Parent of AM `identityproviders`, `reporters`, `certificates`, `applications` and `secrets` |
+| `--application` | `get`, `apply`, `delete` | from the file | Parent of AM `secrets` |
+| `--api` | `get`, `apply`, `delete` | from the file | Parent of APIM `documentations`, `links` and `subscriptions` |
+| `--portal` | `get`, `apply`, `delete` | from the file | Parent of portal `documentations`, `links` and `listings` |
+| `-g`, `--ignore-groups` | `apply` | `false` | APIM `apis` and `applications`: save without the `groups` |
+| `-m`, `--ignore-members` | `apply` | `false` | APIM `groups`: save without the `members` |
+| `-p`, `--print-result` | `am check` | `false` | Also print, as JSON, the domains the check read |
+
+## Resources
+
+Every resource has `get` by id, `apply` and `delete`. The columns say what differs: whether `get` can list
+(the APIM Automation API has no list endpoint), whether apply and delete have a dry run, and the options
+only some resources have.
+
+| Module | Resource | Id | List | Apply dry run | Delete dry run | Parent options | Apply options | Example |
+|--------|----------|----|------|---------------|----------------|----------------|---------------|---------|
+| `am` | `domains` | `key` | yes | yes | no | — | — | [domain.yaml](examples/am/domain.yaml) |
+| `am` | `identityproviders` | `key` | yes | yes | no | `--domain` | — | [identity-provider.yaml](examples/am/identity-provider.yaml) |
+| `am` | `reporters` | `key` | yes | yes | no | `--domain` | — | [reporter.yaml](examples/am/reporter.yaml) |
+| `am` | `certificates` | `key` | yes | yes | no | `--domain` | — | [certificate.yaml](examples/am/certificate.yaml) |
+| `am` | `applications` | `key` | yes | yes | no | `--domain` | — | [application.yaml](examples/am/application.yaml) |
+| `am` | `secrets` | `key` | yes | yes | no | `--application`, `--domain` | — | [secret.yaml](examples/am/secret.yaml) |
+| `am` | `dataplanes` | `id` | yes | no | no | — | — | [dataplane.yaml](examples/am/dataplane.yaml) |
+| `apim` | `groups` | `hrid` | no | yes | no | — | `-m`, `--ignore-members` | [group.yaml](examples/apim/group.yaml) |
+| `apim` | `apis` | `hrid` | no | yes | no | — | `-g`, `--ignore-groups` | [api.yaml](examples/apim/api.yaml) |
+| `apim` | `documentations` | `hrid` | no | yes | no | `--api` | — | [api-documentation.yaml](examples/apim/api-documentation.yaml) |
+| `apim` | `links` | `hrid` | no | yes | no | `--api` | — | [api-link.yaml](examples/apim/api-link.yaml) |
+| `apim` | `applications` | `hrid` | no | yes | no | — | `-g`, `--ignore-groups` | [application.yaml](examples/apim/application.yaml) |
+| `apim` | `subscriptions` | `hrid` | no | no | no | `--api` | — | [subscription.yaml](examples/apim/subscription.yaml) |
+| `apim` | `dictionaries` | `hrid` | no | yes | no | — | — | [dictionary.yaml](examples/apim/dictionary.yaml) |
+| `apim` | `shared-policy-groups` | `hrid` | no | yes | yes | — | — | [shared-policy-group.yaml](examples/apim/shared-policy-group.yaml) |
+| `portal` | `portals` | `hrid` | no | yes | no | — | — | [portal.yaml](examples/portal/portal.yaml) |
+| `portal` | `themes` | `hrid` | no | yes | no | — | — | [theme.yaml](examples/portal/theme.yaml) |
+| `portal` | `documentations` | `hrid` | no | yes | no | `--portal` | — | [documentation.yaml](examples/portal/documentation.yaml) |
+| `portal` | `links` | `hrid` | no | yes | no | `--portal` | — | [link.yaml](examples/portal/link.yaml) |
+| `portal` | `listings` | `hrid` | no | yes | no | `--portal` | — | [listing.yaml](examples/portal/listing.yaml) |
+| `aim` | `mcp-proxies` | `hrid` | no | yes | no | — | — | [mcp-proxy.yaml](examples/aim/mcp-proxy.yaml) |
+| `aim` | `mcp-servers` | `hrid` | no | yes | no | — | — | [mcp-server.yaml](examples/aim/mcp-server.yaml) |
+| `authz` | `pdps` | `hrid` | no | yes | yes | — | — | [pdp.yaml](examples/authz/pdp.yaml) |
+| `authz` | `schemas` | `hrid` | no | yes | no | — | — | [schema.yaml](examples/authz/schema.yaml) |
+| `authz` | `entities` | `hrid` | no | yes | yes | — | — | [entity.yaml](examples/authz/entity.yaml) |
+| `authz` | `policies` | `hrid` | no | yes | yes | — | — | [policy.yaml](examples/authz/policy.yaml) |
 
 ### Parents
 
 A child resource lives in its parents: an AM identity provider, reporter, certificate or application in a
 security domain; an AM client secret in an application of a domain; an APIM API documentation, link or
 subscription in an API; a portal documentation, link or listing in a portal. Name each parent's id with a
-field in the file (`domain`, `application`, `api`, `portal`), or with the flag of the same name on `get`,
-`apply` and `delete`. The flag wins over the file.
+field in the file (`domain`, `application`, `api`, `portal`), or with the option of the same name on `get`,
+`apply` and `delete`. The option wins over the file.
 
 ```bash
 giops am apply identityproviders -f examples/am/identity-provider.yaml
@@ -228,7 +248,3 @@ Their API has no dry run. `apply` prints "Dry run is not configured", then asks 
 The API never returns a secret's `value`, and needs it on every apply: re-applying the stored value does
 nothing, another value is refused. So `get secrets -o yaml` cannot be applied back. A secret is immutable:
 to rotate it, apply a secret with a new key, then delete the old one.
-
-### AM check: `--print-result`
-
-`giops am check -p` / `--print-result` also prints, as JSON, the domains the check read.
