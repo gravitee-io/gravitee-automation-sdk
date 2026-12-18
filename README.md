@@ -156,23 +156,24 @@ Not an API reference — generated methods and models live in `apim-sdk/pkg/sdk`
 
 ### Updating the spec
 
-`apim-sdk/openapi/openapi.yaml` is the APIM Automation spec at the head of the APIM branch `APIM_REF`, set in the
-`Makefile` (`master` on `main`, its APIM branch on a release line), as a running APIM serves it. `make sync-oas` writes
-it and `make check-oas` fails when it differs, both through `hack/scripts/sync-apim-oas.sh`:
+`apim-sdk/openapi/openapi.yaml` is the APIM Automation spec at `APIM_REF`, set in the `Makefile`: the core spec
+merged with the Automation fragment of each Gamma module APIM pins, as a running APIM serves it. `make sync-oas` writes
+it and `make check-oas` fails when it differs, both through `hack/scripts/sync-apim-oas.sh`.
 
-| File | Content |
-|------|---------|
-| `sources/apim.yaml` | The core spec of `gravitee-api-management` at `APIM_REF` |
-| `sources/<module>.yaml` | The Automation fragment of each Gamma module `gravitee-apim-distribution/pom.xml` pins at `APIM_REF`, read from the module's repository at that tag |
-| `openapi.yaml` | Their merge by `common/cmd/mergespec` |
+| `APIM_REF` | `openapi.yaml` | Use |
+|------------|----------------|-----|
+| A released version (`4.14.10`) | The document APIM published, `https://apim-api-docs.gravitee.io/specs/<version>/automation.yaml`, as it is: merged at ingest by APIM's own `OpenApiFragmentMerger`. No `sources/`. | Releasing the SDK for that APIM release |
+| A branch (`master`, `4.14.x`) | Merged by `common/cmd/mergespec` from `sources/apim.yaml`, the core spec at the head of the branch, and one `sources/<module>.yaml` per Automation fragment of a Gamma module `gravitee-apim-distribution/pom.xml` pins, read from the module's repository at that tag | Working on `main` (`master`) or on a release line (its APIM branch) |
 
-The distribution pom is the only list of modules: nothing here names a module or its version. A pinned tag without a
-fragment (edge, esm) adds nothing; a pinned tag that does not exist fails the sync. The sync reads through the GitHub
-API, so it needs a `gh` login (or `GH_TOKEN`) that reads the private `gravitee-gamma-module-*` repositories, as AM's
-spec needs one for `gravitee-access-management`. CI runs the check in CircleCI, which holds the token in Keeper (as
-terraform-provider-apim does).
+At a branch, the distribution pom is the only list of modules: nothing here names a module or its version. A pinned tag
+without a fragment (edge, esm) adds nothing; a pinned tag that does not exist fails the sync. A branch is read through
+the GitHub API, so it needs a `gh` login (or `GH_TOKEN`) that reads the private `gravitee-gamma-module-*` repositories,
+as AM's spec needs one for `gravitee-access-management`. CI runs the check in CircleCI, which holds the token in Keeper
+(as terraform-provider-apim does). The docs site has a release once APIM's release pipeline has triggered its ingest: a
+version it does not have yet fails the sync.
 
-To move with the branch:
+To release the SDK for an APIM release, set `APIM_REF` to that version and set it back to the branch once released. To
+follow a branch, keep `APIM_REF` on it. Either way:
 
 1. Run `make sync-oas generate`.
 2. If a discriminated type gained a variant (e.g. a new upstream auth `type`), add it to `overlays/oneof.yaml` and to
@@ -246,7 +247,7 @@ make generate
 
 ## Code generation
 
-Specs: `am-sdk/openapi/openapi.yaml` and `apim-sdk/openapi/openapi.yaml` (merged by `make sync-oas` from `apim-sdk/openapi/sources/`).
+Specs: `am-sdk/openapi/openapi.yaml` and `apim-sdk/openapi/openapi.yaml` (written by `make sync-oas` at `APIM_REF`).
 Overlays reshape them; `oapi-codegen` emits clients and the mock server.
 
 Do not edit `*.gen.go`.
