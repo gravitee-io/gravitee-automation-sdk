@@ -7,8 +7,8 @@ require (
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/gravitee-io/gravitee-automation-sdk/am-mock-server v1.8.0
 	github.com/gravitee-io/gravitee-automation-sdk/am-sdk/v2 v2.7.0
-	github.com/gravitee-io/gravitee-automation-sdk/apim-mock-server v0.3.1
-	github.com/gravitee-io/gravitee-automation-sdk/apim-sdk v0.3.0
+	github.com/gravitee-io/gravitee-automation-sdk/apim-mock-server v0.4.2
+	github.com/gravitee-io/gravitee-automation-sdk/apim-sdk v0.6.0
 	github.com/gravitee-io/gravitee-automation-sdk/common v1.4.1
 	github.com/joho/godotenv v1.5.1
 	github.com/labstack/gommon v0.4.2

@@ -48,7 +48,7 @@ func GetApiDocumentation(ctx context.Context, _ core.Module, kind res.Kind, id s
 	if err != nil {
 		return nil, err
 	}
-	return res.HandleResponse(internal.Client(ctx).GetApiDocumentationWithResponse(ctx, api, id))
+	return res.HandleResponse(internal.Client(ctx).GetApiDocumentationWithResponse(ctx, api, id, nil))
 }
 
 func PutApiDocumentation(ctx context.Context, _ core.Module, kind res.Kind, _ *res.AdditionalOptions) error {
@@ -72,7 +72,7 @@ func DeleteApiDocumentation(ctx context.Context, _ core.Module, kind res.Kind, i
 	if err != nil {
 		return err
 	}
-	response, err := internal.Client(ctx).DeleteApiDocumentationWithResponse(ctx, api, id)
+	response, err := internal.Client(ctx).DeleteApiDocumentationWithResponse(ctx, api, id, nil)
 	if err != nil {
 		return err
 	}

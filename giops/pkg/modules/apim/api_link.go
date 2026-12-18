@@ -47,7 +47,7 @@ func GetApiLink(ctx context.Context, _ core.Module, kind res.Kind, id string) (a
 	if err != nil {
 		return nil, err
 	}
-	return res.HandleResponse(internal.Client(ctx).GetApiLinkWithResponse(ctx, api, id))
+	return res.HandleResponse(internal.Client(ctx).GetApiLinkWithResponse(ctx, api, id, nil))
 }
 
 func PutApiLink(ctx context.Context, _ core.Module, kind res.Kind, _ *res.AdditionalOptions) error {
@@ -71,7 +71,7 @@ func DeleteApiLink(ctx context.Context, _ core.Module, kind res.Kind, id string)
 	if err != nil {
 		return err
 	}
-	response, err := internal.Client(ctx).DeleteApiLinkWithResponse(ctx, api, id)
+	response, err := internal.Client(ctx).DeleteApiLinkWithResponse(ctx, api, id, nil)
 	if err != nil {
 		return err
 	}

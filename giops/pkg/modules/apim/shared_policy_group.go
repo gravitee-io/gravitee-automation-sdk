@@ -33,7 +33,7 @@ func SharedPolicyGroupColumns() []*res.Column {
 }
 
 func GetSharedPolicyGroup(ctx context.Context, _ core.Module, _ res.Kind, id string) (any, error) {
-	return res.HandleResponse(internal.Client(ctx).GetSharedPolicyGroupWithResponse(ctx, id))
+	return res.HandleResponse(internal.Client(ctx).GetSharedPolicyGroupWithResponse(ctx, id, nil))
 }
 
 func PutSharedPolicyGroup(ctx context.Context, _ core.Module, kind res.Kind, _ *res.AdditionalOptions) error {
