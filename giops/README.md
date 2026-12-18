@@ -127,6 +127,8 @@ The YAML or JSON of one resource can be applied back, with these limits:
   giops am apply reporters -f reporter.yaml --domain example-domain
   ```
 - AM `secrets` come back without their value, see [below](#am-client-secrets-write-only-value).
+- AM masks the passwords and keystores of `certificates` and `identityproviders` as `********`. Put the real
+  values back before applying, or AM refuses the file or may save the mask.
 - AIM never returns credentials, such as the token of an `mcp-proxies` upstream. Add them to the file again,
   or the apply is refused.
 

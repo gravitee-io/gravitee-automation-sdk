@@ -197,9 +197,11 @@ records the requests, to assert what was sent (`dryRun=true`, then `dryRun=false
 scenarios on most resources: apply, dry run, get, export and apply back, delete by id and by file, missing
 and unknown parent.
 
-With `GIOPS_LIVE_CONFIG` set to a configuration file, the same tests run against real servers. They skip what
+With `GIOPS_LIVE_CONFIG` set to a configuration file, the same tests run against real servers, with the AM
+domains on the data plane `GIOPS_LIVE_DATA_PLANE` (`default` when not set). They skip what
 only a mock can do, and delete the `giops-*` resources before and after each test. The AIM `mcp-servers` tests
-fail there: AIM connects to the server a resource names, and the one in `testdata` does not exist.
+are among the skipped ones: AIM connects to the server a resource names, and the one in `testdata` does not
+exist.
 
 The mocks accept some payloads the platform refuses, so a green run on the mocks does not replace a live one.
 
@@ -212,6 +214,8 @@ The mocks accept some payloads the platform refuses, so a green run on the mocks
   them.
 - **An exported child loses its parent**: `get` prints the SDK type, without the wrapper's field. The parent
   has to be given again with its option.
-- **An exported AIM resource has no credentials, and an AM client secret no value**, as the APIs never return
-  them. They have to be added to the file before it is applied back.
+- **An export never holds the secrets.** AIM leaves credentials out, AM leaves out the value of a client secret
+  and masks passwords and keystores as `********`. They have to be added to the file before it is applied back.
+- **Some APIM answers are surprising.** It refuses to apply twice a portal listing that has a `location`, keeps
+  the documentations of a deleted portal, and still returns a deleted subscription and a deleted application.
 - **No answer means no, with exit code 0.** A script that forgets `--yes` applies nothing and succeeds.

@@ -25,10 +25,8 @@ name: Example signing certificate
 # Plugin type. Its configuration follows the plugin's schema.
 type: javakeystore-am-certificate
 configuration:
-  jks:
-    # The keystore file, base64-encoded.
-    content: "..."
-    name: keystore.jks
+  # A JSON string: the keystore's file name, and the file itself, base64-encoded.
+  jks: '{"name":"keystore.jks","content":"..."}'
   storepass: change-me
   alias: example
   keypass: change-me

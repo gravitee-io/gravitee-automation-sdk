@@ -22,6 +22,7 @@ name: Hotel schema
 # The routing scope of the PDP gateway of pdp.yaml (targetPdpId@tag), or default.
 target: orders@eu
 schema: |
-  entity User in Group;
+  entity Group;
+  entity User in [Group];
   entity Hotel;
-  action read appliesTo { principal: User, resource: Hotel };
+  action read appliesTo { principal: [User], resource: [Hotel] };

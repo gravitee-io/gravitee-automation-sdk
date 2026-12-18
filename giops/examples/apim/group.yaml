@@ -30,9 +30,10 @@ defaultMemberRoles:
   application: USER
   apiProduct: USER
 # Members, by identity provider (source) and user id there. Users unknown to that provider are ignored.
+# The role of the group's primary owner cannot be changed: leave that user out.
 members:
   - source: memory
-    sourceId: admin
+    sourceId: jdoe
     roles:
       API: OWNER
       APPLICATION: OWNER
