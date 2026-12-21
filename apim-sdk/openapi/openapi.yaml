@@ -4639,7 +4639,8 @@ components:
     DocumentationConfiguration:
       description: |
         How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
-        Left out, the page keeps the configuration it has, and a new page uses `REDOC`.
+        Left out, the page keeps the configuration it has, and a new page uses `REDOC`. Removing the
+        block therefore does not restore the defaults: declare it to set them.
         Declared, it replaces the whole configuration of the page: a setting left out takes its default.
         A read always returns the configuration of an `OPENAPI` page, with every setting.
       type: object
@@ -4648,22 +4649,26 @@ components:
       properties:
         viewer:
           type: string
-          description: The viewer that renders the page. It can change on an existing page.
+          description: |
+            The viewer that renders the page. It can change on an existing page. A `REDOC` page stores
+            only `tryItURL` and accepts no `swagger` block.
           enum:
             - SWAGGER
             - REDOC
         tryItURL:
           type: string
           description: |
-            Base URL shown as the server of the API, and called by Try It. Empty, or an `http` or `https` URL with a
-            host. Must be empty when `entrypointsAsServers` is true. Empty by default.
+            Base URL shown as the server of the API, and called by Try It. Empty, or an `http` or `https`
+            URL with a host. Must be empty when `swagger.entrypointsAsServers` is true. Empty by default.
           default: ""
           examples:
             - https://api.example.com
         swagger:
           $ref: "#/components/schemas/DocumentationSwaggerConfiguration"
     DocumentationSwaggerConfiguration:
-      description: Settings of the Swagger UI viewer. Rejected when the viewer is `REDOC`.
+      description: |
+        Settings of the Swagger UI viewer. Rejected with `viewer: REDOC`. Switching a page to `REDOC`
+        discards them, and switching back to `SWAGGER` starts from the defaults.
       type: object
       properties:
         tryIt:
@@ -4712,7 +4717,7 @@ components:
           default: false
         maxDisplayedTags:
           type: integer
-          description: The maximum number of tags shown, -1 for no limit. -1 by default.
+          description: The maximum number of tags shown. Any negative value means no limit. -1 by default.
           default: -1
         showExtensions:
           type: boolean

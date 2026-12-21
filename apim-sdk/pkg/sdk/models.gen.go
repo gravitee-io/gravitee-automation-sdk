@@ -5525,21 +5525,24 @@ func (v Dlq) WithDefaults() Dlq {
 type DocumentationArea string
 
 // DocumentationConfiguration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
-// Left out, the page keeps the configuration it has, and a new page uses `REDOC`.
+// Left out, the page keeps the configuration it has, and a new page uses `REDOC`. Removing the
+// block therefore does not restore the defaults: declare it to set them.
 // Declared, it replaces the whole configuration of the page: a setting left out takes its default.
 // A read always returns the configuration of an `OPENAPI` page, with every setting.
 type DocumentationConfiguration struct {
-	// Swagger Settings of the Swagger UI viewer. Rejected when the viewer is `REDOC`.
+	// Swagger Settings of the Swagger UI viewer. Rejected with `viewer: REDOC`. Switching a page to `REDOC`
+	// discards them, and switching back to `SWAGGER` starts from the defaults.
 	Swagger *DocumentationSwaggerConfiguration `json:"swagger,omitempty"`
 
-	// TryItURL Base URL shown as the server of the API, and called by Try It. Empty, or an `http` or `https` URL with a
-	// host. Must be empty when `entrypointsAsServers` is true. Empty by default.
+	// TryItURL Base URL shown as the server of the API, and called by Try It. Empty, or an `http` or `https`
+	// URL with a host. Must be empty when `swagger.entrypointsAsServers` is true. Empty by default.
 	//
 	//
 	// Examples: https://api.example.com
 	TryItURL *string `json:"tryItURL,omitempty"`
 
-	// Viewer The viewer that renders the page. It can change on an existing page.
+	// Viewer The viewer that renders the page. It can change on an existing page. A `REDOC` page stores
+	// only `tryItURL` and accepts no `swagger` block.
 	Viewer DocumentationConfigurationViewer `json:"viewer"`
 }
 
@@ -5555,7 +5558,8 @@ func (v DocumentationConfiguration) WithDefaults() DocumentationConfiguration {
 	return v
 }
 
-// DocumentationConfigurationViewer The viewer that renders the page. It can change on an existing page.
+// DocumentationConfigurationViewer The viewer that renders the page. It can change on an existing page. A `REDOC` page stores
+// only `tryItURL` and accepts no `swagger` block.
 type DocumentationConfigurationViewer string
 
 // DocumentationSpec Specification of a Documentation page.
@@ -5571,7 +5575,8 @@ type Documentation struct {
 	Area *DocumentationArea `drift:"ignore-remote-default:TOP_NAVBAR" json:"area,omitempty"`
 
 	// Configuration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
-	// Left out, the page keeps the configuration it has, and a new page uses `REDOC`.
+	// Left out, the page keeps the configuration it has, and a new page uses `REDOC`. Removing the
+	// block therefore does not restore the defaults: declare it to set them.
 	// Declared, it replaces the whole configuration of the page: a setting left out takes its default.
 	// A read always returns the configuration of an `OPENAPI` page, with every setting.
 	Configuration *DocumentationConfiguration `drift:"ignore-remote-default" json:"configuration,omitempty"`
@@ -5631,7 +5636,8 @@ type DocumentationState struct {
 	Area *DocumentationArea `drift:"ignore-remote-default:TOP_NAVBAR" json:"area,omitempty"`
 
 	// Configuration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
-	// Left out, the page keeps the configuration it has, and a new page uses `REDOC`.
+	// Left out, the page keeps the configuration it has, and a new page uses `REDOC`. Removing the
+	// block therefore does not restore the defaults: declare it to set them.
 	// Declared, it replaces the whole configuration of the page: a setting left out takes its default.
 	// A read always returns the configuration of an `OPENAPI` page, with every setting.
 	Configuration *DocumentationConfiguration `drift:"ignore-remote-default" json:"configuration,omitempty"`
@@ -5751,7 +5757,8 @@ func (v DocumentationStatus) WithDefaults() DocumentationStatus {
 	return v
 }
 
-// DocumentationSwaggerConfiguration Settings of the Swagger UI viewer. Rejected when the viewer is `REDOC`.
+// DocumentationSwaggerConfiguration Settings of the Swagger UI viewer. Rejected with `viewer: REDOC`. Switching a page to `REDOC`
+// discards them, and switching back to `SWAGGER` starts from the defaults.
 type DocumentationSwaggerConfiguration struct {
 	// ContextPathAsServerPath Use the context path of the API as the path of the servers. False by default.
 	ContextPathAsServerPath *bool `json:"contextPathAsServerPath,omitempty"`
@@ -5773,7 +5780,7 @@ type DocumentationSwaggerConfiguration struct {
 	// False by default.
 	EntrypointsAsServers *bool `json:"entrypointsAsServers,omitempty"`
 
-	// MaxDisplayedTags The maximum number of tags shown, -1 for no limit. -1 by default.
+	// MaxDisplayedTags The maximum number of tags shown. Any negative value means no limit. -1 by default.
 	MaxDisplayedTags *int `json:"maxDisplayedTags,omitempty"`
 
 	// ShowCommonExtensions Show the common extensions (`pattern`, `maxLength`, `minLength`, `maximum`, `minimum`) of the parameters.
