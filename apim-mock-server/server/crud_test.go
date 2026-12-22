@@ -21,6 +21,7 @@ import (
 	"github.com/gravitee-io/gravitee-automation-sdk/apim-sdk/pkg/sdk"
 	"github.com/gravitee-io/gravitee-automation-sdk/common/pkg/response"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var topLevelKinds = []struct {
@@ -420,62 +421,106 @@ func TestUpsertPortalDocumentationSDK_ConfigurationRoundTrips(t *testing.T) {
 	assert.Equal(t, new(page.Configuration.WithDefaults()), get.JSON200.Configuration)
 }
 
-// As APIM does, a PUT without a configuration keeps the stored one, in the answer and on a later read.
-func TestUpsertPortalDocumentationSDK_OmittedConfigurationKeepsTheStoredOne(t *testing.T) {
-	_, srv := createAPIMServerWithParents(t)
-	client := newAPIMClient(t, srv)
-	page := openAPIDocumentation(t)
-	put, err := client.UpsertPortalDocumentationWithResponse(t.Context(), portalHrid, nil, page)
-	assertSDKOK(t, put, err)
-	stored := put.JSON200.Configuration
-
-	page.Configuration = nil
-	put, err = client.UpsertPortalDocumentationWithResponse(t.Context(), portalHrid, nil, page)
-	assertSDKOK(t, put, err)
-	assert.Equal(t, stored, put.JSON200.Configuration)
-
-	get, err := client.GetPortalDocumentationWithResponse(t.Context(), portalHrid, page.Hrid)
-	assertSDKOK(t, get, err)
-	assert.Equal(t, stored, get.JSON200.Configuration)
+// documentationEndpoints upsert and read a page through the API and the portal documentation endpoints, which share the
+// configuration's resolution.
+var documentationEndpoints = []struct {
+	name string
+	put  func(t *testing.T, client *sdk.APIMClient, page sdk.Documentation) *sdk.DocumentationState
+	get  func(t *testing.T, client *sdk.APIMClient, hrid string) *sdk.DocumentationState
+}{
+	{
+		"API",
+		func(t *testing.T, client *sdk.APIMClient, page sdk.Documentation) *sdk.DocumentationState {
+			put, err := client.UpsertApiDocumentationWithResponse(t.Context(), apiHrid, nil, page)
+			assertSDKOK(t, put, err)
+			return put.JSON200
+		},
+		func(t *testing.T, client *sdk.APIMClient, hrid string) *sdk.DocumentationState {
+			get, err := client.GetApiDocumentationWithResponse(t.Context(), apiHrid, hrid, nil)
+			assertSDKOK(t, get, err)
+			return get.JSON200
+		},
+	},
+	{
+		"portal",
+		func(t *testing.T, client *sdk.APIMClient, page sdk.Documentation) *sdk.DocumentationState {
+			put, err := client.UpsertPortalDocumentationWithResponse(t.Context(), portalHrid, nil, page)
+			assertSDKOK(t, put, err)
+			return put.JSON200
+		},
+		func(t *testing.T, client *sdk.APIMClient, hrid string) *sdk.DocumentationState {
+			get, err := client.GetPortalDocumentationWithResponse(t.Context(), portalHrid, hrid)
+			assertSDKOK(t, get, err)
+			return get.JSON200
+		},
+	},
 }
 
-// As APIM does, a new OPENAPI page without a configuration gets Redoc, and SWAGGER without a swagger block gets every
-// Swagger setting at its default. A page of another type gets none.
-func TestUpsertApiDocumentationSDK_ResolvesTheConfiguration(t *testing.T) {
+// As APIM does, a PUT without a configuration keeps the stored one, in the answer and on a later read.
+func TestUpsertDocumentationSDK_OmittedConfigurationKeepsTheStoredOne(t *testing.T) {
+	for _, endpoint := range documentationEndpoints {
+		t.Run(endpoint.name, func(t *testing.T) {
+			_, srv := createAPIMServerWithParents(t)
+			client := newAPIMClient(t, srv)
+			page := openAPIDocumentation(t)
+			stored := endpoint.put(t, client, page).Configuration
+			require.NotNil(t, stored)
+
+			page.Configuration = nil
+			assert.Equal(t, stored, endpoint.put(t, client, page).Configuration)
+			assert.Equal(t, stored, endpoint.get(t, client, page.Hrid).Configuration)
+		})
+	}
+}
+
+// As APIM does, an OPENAPI page without a configuration and nothing to keep gets Redoc, and SWAGGER without a swagger
+// block gets every Swagger setting at its default. The configuration a page of another type was sent is not kept when it
+// becomes an OPENAPI page. A page of another type gets none.
+func TestUpsertDocumentationSDK_ResolvesTheConfiguration(t *testing.T) {
+	redoc := &sdk.DocumentationConfiguration{Viewer: sdk.DocumentationConfigurationViewerREDOC, TryItURL: new("")}
 	everyDefault := sdk.DocumentationSwaggerConfiguration{}.WithDefaults()
+	withoutConfiguration := func(page sdk.Documentation) sdk.Documentation {
+		page.Configuration = nil
+		return page
+	}
+	markdown := func(sdk.Documentation) sdk.Documentation {
+		return as[sdk.Documentation](t, documentationBody("petstore"))
+	}
 	tests := []struct {
 		name     string
+		stored   func(sdk.Documentation) sdk.Documentation
 		page     func(sdk.Documentation) sdk.Documentation
 		expected *sdk.DocumentationConfiguration
 	}{
-		{"omitted on a new page", func(page sdk.Documentation) sdk.Documentation {
-			page.Configuration = nil
-			return page
-		}, &sdk.DocumentationConfiguration{Viewer: sdk.DocumentationConfigurationViewerREDOC, TryItURL: new("")}},
-		{"SWAGGER without a swagger block", func(page sdk.Documentation) sdk.Documentation {
+		{"omitted on a new page", nil, withoutConfiguration, redoc},
+		{"SWAGGER without a swagger block", nil, func(page sdk.Documentation) sdk.Documentation {
 			page.Configuration = &sdk.DocumentationConfiguration{Viewer: sdk.DocumentationConfigurationViewerSWAGGER}
 			return page
 		}, &sdk.DocumentationConfiguration{
 			Viewer: sdk.DocumentationConfigurationViewerSWAGGER, TryItURL: new(""), Swagger: &everyDefault,
 		}},
-		{"a page that is not OPENAPI", func(sdk.Documentation) sdk.Documentation {
-			return as[sdk.Documentation](t, documentationBody("petstore"))
-		}, nil},
+		{"omitted on a page that becomes OPENAPI", func(page sdk.Documentation) sdk.Documentation {
+			stored := markdown(page)
+			stored.Configuration = page.Configuration
+			return stored
+		}, withoutConfiguration, redoc},
+		{"a page that is not OPENAPI", nil, markdown, nil},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			_, srv := createAPIMServerWithParents(t)
-			client := newAPIMClient(t, srv)
-			page := tt.page(openAPIDocumentation(t))
+	for _, endpoint := range documentationEndpoints {
+		for _, tt := range tests {
+			t.Run(endpoint.name+"/"+tt.name, func(t *testing.T) {
+				_, srv := createAPIMServerWithParents(t)
+				client := newAPIMClient(t, srv)
+				page := openAPIDocumentation(t)
+				if tt.stored != nil {
+					endpoint.put(t, client, tt.stored(page))
+				}
+				page = tt.page(page)
 
-			put, err := client.UpsertApiDocumentationWithResponse(t.Context(), apiHrid, nil, page)
-			assertSDKOK(t, put, err)
-			assert.Equal(t, tt.expected, put.JSON200.Configuration)
-
-			get, err := client.GetApiDocumentationWithResponse(t.Context(), apiHrid, page.Hrid, nil)
-			assertSDKOK(t, get, err)
-			assert.Equal(t, tt.expected, get.JSON200.Configuration)
-		})
+				assert.Equal(t, tt.expected, endpoint.put(t, client, page).Configuration)
+				assert.Equal(t, tt.expected, endpoint.get(t, client, page.Hrid).Configuration)
+			})
+		}
 	}
 }
 
