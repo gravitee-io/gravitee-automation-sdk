@@ -5532,7 +5532,7 @@ type DocumentationArea string
 type DocumentationConfiguration struct {
 	// Swagger Settings of the Swagger UI viewer. Rejected with `viewer: REDOC`. Switching a page to `REDOC`
 	// discards them, and switching back to `SWAGGER` starts from the defaults.
-	Swagger *DocumentationSwaggerConfiguration `json:"swagger,omitempty"`
+	Swagger *DocumentationSwaggerConfiguration `drift:"ignore-remote-default" json:"swagger,omitempty"`
 
 	// TryItURL Base URL shown as the server of the API, and called by Try It. Empty, or an `http` or `https`
 	// URL with a host. Must be empty when `swagger.entrypointsAsServers` is true. Empty by default.

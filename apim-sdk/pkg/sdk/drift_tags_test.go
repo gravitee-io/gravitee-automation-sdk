@@ -44,16 +44,20 @@ func TestDriftTags_RemoteDefaults(t *testing.T) {
 		{SubscriptionConsumerConfiguration{}, "EntrypointConfiguration", pluginConfig},
 		{Documentation{}, "Configuration", "ignore-remote-default"},
 		{DocumentationState{}, "Configuration", "ignore-remote-default"},
+		{DocumentationConfiguration{}, "Swagger", "ignore-remote-default"},
 	}
 	assertDriftTags(t, tests)
 }
 
 // A declared documentation configuration is compared setting by setting: a tag on one would hide a change made in the
-// Console.
+// Console. Only the swagger block itself is tagged, in TestDriftTags_RemoteDefaults.
 func TestDriftTags_DocumentationSettingsCompareExactly(t *testing.T) {
 	for _, value := range []any{DocumentationConfiguration{}, DocumentationSwaggerConfiguration{}} {
 		typ := reflect.TypeOf(value)
 		for f := range typ.Fields() {
+			if typ == reflect.TypeFor[DocumentationConfiguration]() && f.Name == "Swagger" {
+				continue
+			}
 			t.Run(typ.Name()+"."+f.Name, func(t *testing.T) {
 				_, tagged := f.Tag.Lookup("drift")
 				assert.False(t, tagged)

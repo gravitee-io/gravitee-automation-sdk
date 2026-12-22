@@ -253,9 +253,15 @@ actions:
     update:
       x-oapi-codegen-extra-tags:
         drift: ignore-remote-default:TOP_NAVBAR
-  # APIM returns the configuration of every OpenAPI page, declared or not. Its settings stay untagged: once
-  # declared, GKO sends them all and compares them exactly.
+  # APIM returns the configuration of every OpenAPI page, declared or not, and the swagger block of every SWAGGER one,
+  # at its defaults when left out: accept the remote block until the manifest declares it. WithDefaults() fills the
+  # settings of a declared block, never a block left out, and the settings stay untagged: once declared, they are
+  # compared exactly.
   - target: $.components.schemas.DocumentationSpec.properties.configuration
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: ignore-remote-default
+  - target: $.components.schemas.DocumentationConfiguration.properties.swagger
     update:
       x-oapi-codegen-extra-tags:
         drift: ignore-remote-default
