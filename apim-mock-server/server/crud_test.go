@@ -420,6 +420,65 @@ func TestUpsertPortalDocumentationSDK_ConfigurationRoundTrips(t *testing.T) {
 	assert.Equal(t, new(page.Configuration.WithDefaults()), get.JSON200.Configuration)
 }
 
+// As APIM does, a PUT without a configuration keeps the stored one, in the answer and on a later read.
+func TestUpsertPortalDocumentationSDK_OmittedConfigurationKeepsTheStoredOne(t *testing.T) {
+	_, srv := createAPIMServerWithParents(t)
+	client := newAPIMClient(t, srv)
+	page := openAPIDocumentation(t)
+	put, err := client.UpsertPortalDocumentationWithResponse(t.Context(), portalHrid, nil, page)
+	assertSDKOK(t, put, err)
+	stored := put.JSON200.Configuration
+
+	page.Configuration = nil
+	put, err = client.UpsertPortalDocumentationWithResponse(t.Context(), portalHrid, nil, page)
+	assertSDKOK(t, put, err)
+	assert.Equal(t, stored, put.JSON200.Configuration)
+
+	get, err := client.GetPortalDocumentationWithResponse(t.Context(), portalHrid, page.Hrid)
+	assertSDKOK(t, get, err)
+	assert.Equal(t, stored, get.JSON200.Configuration)
+}
+
+// As APIM does, a new OPENAPI page without a configuration gets Redoc, and SWAGGER without a swagger block gets every
+// Swagger setting at its default. A page of another type gets none.
+func TestUpsertApiDocumentationSDK_ResolvesTheConfiguration(t *testing.T) {
+	everyDefault := sdk.DocumentationSwaggerConfiguration{}.WithDefaults()
+	tests := []struct {
+		name     string
+		page     func(sdk.Documentation) sdk.Documentation
+		expected *sdk.DocumentationConfiguration
+	}{
+		{"omitted on a new page", func(page sdk.Documentation) sdk.Documentation {
+			page.Configuration = nil
+			return page
+		}, &sdk.DocumentationConfiguration{Viewer: sdk.DocumentationConfigurationViewerREDOC, TryItURL: new("")}},
+		{"SWAGGER without a swagger block", func(page sdk.Documentation) sdk.Documentation {
+			page.Configuration = &sdk.DocumentationConfiguration{Viewer: sdk.DocumentationConfigurationViewerSWAGGER}
+			return page
+		}, &sdk.DocumentationConfiguration{
+			Viewer: sdk.DocumentationConfigurationViewerSWAGGER, TryItURL: new(""), Swagger: &everyDefault,
+		}},
+		{"a page that is not OPENAPI", func(sdk.Documentation) sdk.Documentation {
+			return as[sdk.Documentation](t, documentationBody("petstore"))
+		}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, srv := createAPIMServerWithParents(t)
+			client := newAPIMClient(t, srv)
+			page := tt.page(openAPIDocumentation(t))
+
+			put, err := client.UpsertApiDocumentationWithResponse(t.Context(), apiHrid, nil, page)
+			assertSDKOK(t, put, err)
+			assert.Equal(t, tt.expected, put.JSON200.Configuration)
+
+			get, err := client.GetApiDocumentationWithResponse(t.Context(), apiHrid, page.Hrid, nil)
+			assertSDKOK(t, get, err)
+			assert.Equal(t, tt.expected, get.JSON200.Configuration)
+		})
+	}
+}
+
 func openAPIDocumentation(t *testing.T) sdk.Documentation {
 	t.Helper()
 	page := as[sdk.Documentation](t, documentationBody("petstore"))

@@ -117,6 +117,26 @@ func startingAt(stored Child[SubscriptionState], ok bool) string {
 	return time.Now().UTC().Format(time.RFC3339)
 }
 
+// documentationConfiguration is the configuration a page ends up with. An OPENAPI page resolves it as APIM does: the
+// declared one, where SWAGGER without a swagger block gets every Swagger setting at its default, otherwise the stored
+// one, otherwise Redoc. A page of another type keeps what it was sent, which APIM refuses.
+func documentationConfiguration(declared Documentation, stored Child[DocumentationState], ok bool) *DocumentationConfiguration {
+	switch {
+	case declared.Type != DocumentationTypeOPENAPI:
+		return declared.Configuration
+	case declared.Configuration != nil:
+		configuration := *declared.Configuration
+		if configuration.Viewer == DocumentationConfigurationViewerSWAGGER && configuration.Swagger == nil {
+			configuration.Swagger = &DocumentationSwaggerConfiguration{}
+		}
+		return new(configuration.WithDefaults())
+	case ok && stored.Self.Type == DocumentationTypeOPENAPI && stored.Self.Configuration != nil:
+		return stored.Self.Configuration
+	default:
+		return new(DocumentationConfiguration{Viewer: DocumentationConfigurationViewerREDOC}.WithDefaults())
+	}
+}
+
 func hridNotFoundMessage(hrid string) string {
 	return "HRID [" + hrid + "] cannot be found."
 }
