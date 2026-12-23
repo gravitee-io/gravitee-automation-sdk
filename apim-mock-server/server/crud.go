@@ -117,6 +117,34 @@ func startingAt(stored Child[SubscriptionState], ok bool) string {
 	return time.Now().UTC().Format(time.RFC3339)
 }
 
+// documentationConfiguration is the configuration a page ends up with. An OPENAPI page gets its openapi block, resolved
+// by openAPIConfiguration. A page of another type keeps what it was sent, where APIM refuses a block.
+func documentationConfiguration(declared Documentation, stored Child[DocumentationState], ok bool) *DocumentationConfiguration {
+	if declared.Type != DocumentationTypeOPENAPI {
+		return declared.Configuration
+	}
+	return &DocumentationConfiguration{Openapi: openAPIConfiguration(declared, stored, ok)}
+}
+
+// openAPIConfiguration resolves the openapi block as APIM does: the declared one, where SWAGGER without a swagger block
+// gets every Swagger setting at its default, otherwise the stored one, otherwise Redoc. A configuration without an
+// openapi block counts as left out.
+func openAPIConfiguration(declared Documentation, stored Child[DocumentationState], ok bool) *DocumentationOpenApiConfiguration {
+	switch {
+	case declared.Configuration != nil && declared.Configuration.Openapi != nil:
+		configuration := *declared.Configuration.Openapi
+		if configuration.Viewer == DocumentationOpenApiConfigurationViewerSWAGGER && configuration.Swagger == nil {
+			configuration.Swagger = &DocumentationSwaggerConfiguration{}
+		}
+		return new(configuration.WithDefaults())
+	case ok && stored.Self.Type == DocumentationTypeOPENAPI && stored.Self.Configuration != nil &&
+		stored.Self.Configuration.Openapi != nil:
+		return stored.Self.Configuration.Openapi
+	default:
+		return new(DocumentationOpenApiConfiguration{Viewer: DocumentationOpenApiConfigurationViewerREDOC}.WithDefaults())
+	}
+}
+
 func hridNotFoundMessage(hrid string) string {
 	return "HRID [" + hrid + "] cannot be found."
 }

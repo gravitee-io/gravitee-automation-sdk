@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // The drift overlay tags GKO relies on to accept values APIM fills in on its own; dropping one makes GKO report drift
@@ -42,8 +43,40 @@ func TestDriftTags_RemoteDefaults(t *testing.T) {
 		{ServiceV4{}, "Configuration", pluginConfig},
 		{AimMcpProxyFlowStep{}, "Configuration", pluginConfig},
 		{SubscriptionConsumerConfiguration{}, "EntrypointConfiguration", pluginConfig},
+		{Documentation{}, "Configuration", "ignore-remote-default"},
+		{DocumentationState{}, "Configuration", "ignore-remote-default"},
+		{DocumentationOpenApiConfiguration{}, "Swagger", "ignore-remote-default"},
 	}
 	assertDriftTags(t, tests)
+}
+
+// APIM returns the block of the page's type for every such page, declared or not: each block of the configuration, the
+// ones a later sync adds included, is accepted as it is until the manifest declares it.
+func TestDriftTags_DocumentationConfigurationBlocks(t *testing.T) {
+	typ := reflect.TypeFor[DocumentationConfiguration]()
+	require.Positive(t, typ.NumField())
+	for f := range typ.Fields() {
+		t.Run(f.Name, func(t *testing.T) {
+			assert.Equal(t, "ignore-remote-default", f.Tag.Get("drift"))
+		})
+	}
+}
+
+// A declared documentation configuration is compared setting by setting: a tag on one would hide a change made in the
+// Console. Only the swagger block itself is tagged, in TestDriftTags_RemoteDefaults.
+func TestDriftTags_DocumentationSettingsCompareExactly(t *testing.T) {
+	for _, value := range []any{DocumentationOpenApiConfiguration{}, DocumentationSwaggerConfiguration{}} {
+		typ := reflect.TypeOf(value)
+		for f := range typ.Fields() {
+			if typ == reflect.TypeFor[DocumentationOpenApiConfiguration]() && f.Name == "Swagger" {
+				continue
+			}
+			t.Run(typ.Name()+"."+f.Name, func(t *testing.T) {
+				_, tagged := f.Tag.Lookup("drift")
+				assert.False(t, tagged)
+			})
+		}
+	}
 }
 
 // GKO sends false for EnableFGA and MatchRequired, and the state may leave them out; GKO leaves FilterToolsList and

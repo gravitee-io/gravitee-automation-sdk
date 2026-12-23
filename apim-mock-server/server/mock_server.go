@@ -496,9 +496,13 @@ func (m *MockAPIM) DeleteApiSubscription(_ context.Context, req DeleteApiSubscri
 // API documentations
 
 func (m *MockAPIM) UpsertApiDocumentation(_ context.Context, req UpsertApiDocumentationRequestObject) (UpsertApiDocumentationResponseObject, error) {
+	t := m.tenant(req.OrgId, req.EnvId)
 	status := m.status(at(req.OrgId, req.EnvId, "api-documentation").under("apiHrid", req.ApiHrid), req.Body.Hrid, req.Params.DryRun)
-	documentation := state[DocumentationState](req.Body.WithDefaults(), status)
-	save(m.tenant(req.OrgId, req.EnvId).ApiDocumentations, newChild(documentation, req.ApiHrid), req.Params.DryRun)
+	page := req.Body.WithDefaults()
+	stored, ok := isChildOf(t.ApiDocumentations, req.ApiHrid, req.Body.Hrid)
+	page.Configuration = documentationConfiguration(page, stored, ok)
+	documentation := state[DocumentationState](page, status)
+	save(t.ApiDocumentations, newChild(documentation, req.ApiHrid), req.Params.DryRun)
 	return UpsertApiDocumentation200JSONResponse(documentation), nil
 }
 
@@ -565,9 +569,13 @@ func (m *MockAPIM) DeletePortalListing(_ context.Context, req DeletePortalListin
 // Portal documentations
 
 func (m *MockAPIM) UpsertPortalDocumentation(_ context.Context, req UpsertPortalDocumentationRequestObject) (UpsertPortalDocumentationResponseObject, error) {
+	t := m.tenant(req.OrgId, req.EnvId)
 	status := m.status(at(req.OrgId, req.EnvId, "portal-documentation").under("portalHrid", req.PortalHrid), req.Body.Hrid, req.Params.DryRun)
-	documentation := state[DocumentationState](req.Body.WithDefaults(), status)
-	save(m.tenant(req.OrgId, req.EnvId).PortalDocumentations, newChild(documentation, req.PortalHrid), req.Params.DryRun)
+	page := req.Body.WithDefaults()
+	stored, ok := isChildOf(t.PortalDocumentations, req.PortalHrid, req.Body.Hrid)
+	page.Configuration = documentationConfiguration(page, stored, ok)
+	documentation := state[DocumentationState](page, status)
+	save(t.PortalDocumentations, newChild(documentation, req.PortalHrid), req.Params.DryRun)
 	return UpsertPortalDocumentation200JSONResponse(documentation), nil
 }
 

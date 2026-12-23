@@ -253,6 +253,23 @@ actions:
     update:
       x-oapi-codegen-extra-tags:
         drift: ignore-remote-default:TOP_NAVBAR
+  # APIM returns the configuration of every page that has one, declared or not: the block of the page's type (openapi
+  # for an OpenAPI page), and in it the swagger block of a SWAGGER page, each at its defaults when left out. The
+  # configuration, each block of it (the ones a later sync adds included) and the swagger block are accepted as they
+  # are until the manifest declares them. WithDefaults() fills the settings of a declared block, never a block left
+  # out, and the settings stay untagged: once declared, they are compared exactly.
+  - target: $.components.schemas.DocumentationSpec.properties.configuration
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: ignore-remote-default
+  - target: $.components.schemas.DocumentationConfiguration.properties.*
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: ignore-remote-default
+  - target: $.components.schemas.DocumentationOpenApiConfiguration.properties.swagger
+    update:
+      x-oapi-codegen-extra-tags:
+        drift: ignore-remote-default
   - target: $.components.schemas['DocumentationSpec','PortalLinkSpec','PortalListingApiEntry'].properties.visibility
     update:
       x-oapi-codegen-extra-tags:
