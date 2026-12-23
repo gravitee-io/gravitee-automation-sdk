@@ -1162,18 +1162,18 @@ func (e DocumentationArea) Valid() bool {
 	}
 }
 
-// Defines values for DocumentationConfigurationViewer.
+// Defines values for DocumentationOpenApiConfigurationViewer.
 const (
-	DocumentationConfigurationViewerREDOC   DocumentationConfigurationViewer = "REDOC"
-	DocumentationConfigurationViewerSWAGGER DocumentationConfigurationViewer = "SWAGGER"
+	DocumentationOpenApiConfigurationViewerREDOC   DocumentationOpenApiConfigurationViewer = "REDOC"
+	DocumentationOpenApiConfigurationViewerSWAGGER DocumentationOpenApiConfigurationViewer = "SWAGGER"
 )
 
-// Valid indicates whether the value is a known member of the DocumentationConfigurationViewer enum.
-func (e DocumentationConfigurationViewer) Valid() bool {
+// Valid indicates whether the value is a known member of the DocumentationOpenApiConfigurationViewer enum.
+func (e DocumentationOpenApiConfigurationViewer) Valid() bool {
 	switch e {
-	case DocumentationConfigurationViewerREDOC:
+	case DocumentationOpenApiConfigurationViewerREDOC:
 		return true
-	case DocumentationConfigurationViewerSWAGGER:
+	case DocumentationOpenApiConfigurationViewerSWAGGER:
 		return true
 	default:
 		return false
@@ -5524,12 +5524,32 @@ func (v Dlq) WithDefaults() Dlq {
 // a new one replaces any existing homepage for that portal.
 type DocumentationArea string
 
-// DocumentationConfiguration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
+// DocumentationConfiguration How the next-gen portal renders the page, with one block per type of page. A block is rejected
+// on a page of another type.
+type DocumentationConfiguration struct {
+	// Openapi How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
+	// Left out, the page keeps the configuration it has, and a new page uses `REDOC`. Removing the
+	// block therefore does not restore the defaults: declare it to set them.
+	// Declared, it replaces the whole configuration of the page: a setting left out takes its default.
+	// A read always returns the configuration of an `OPENAPI` page, with every setting.
+	Openapi *DocumentationOpenApiConfiguration `drift:"ignore-remote-default" json:"openapi,omitempty"`
+}
+
+// WithDefaults returns a copy of DocumentationConfiguration with unset fields set to their OpenAPI defaults.
+func (v DocumentationConfiguration) WithDefaults() DocumentationConfiguration {
+	if v.Openapi != nil {
+		withDefaults := v.Openapi.WithDefaults()
+		v.Openapi = &withDefaults
+	}
+	return v
+}
+
+// DocumentationOpenApiConfiguration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
 // Left out, the page keeps the configuration it has, and a new page uses `REDOC`. Removing the
 // block therefore does not restore the defaults: declare it to set them.
 // Declared, it replaces the whole configuration of the page: a setting left out takes its default.
 // A read always returns the configuration of an `OPENAPI` page, with every setting.
-type DocumentationConfiguration struct {
+type DocumentationOpenApiConfiguration struct {
 	// Swagger Settings of the Swagger UI viewer. Rejected with `viewer: REDOC`. Switching a page to `REDOC`
 	// discards them, and switching back to `SWAGGER` starts from the defaults.
 	Swagger *DocumentationSwaggerConfiguration `drift:"ignore-remote-default" json:"swagger,omitempty"`
@@ -5543,11 +5563,11 @@ type DocumentationConfiguration struct {
 
 	// Viewer The viewer that renders the page. It can change on an existing page. A `REDOC` page stores
 	// only `tryItURL` and accepts no `swagger` block.
-	Viewer DocumentationConfigurationViewer `json:"viewer"`
+	Viewer DocumentationOpenApiConfigurationViewer `json:"viewer"`
 }
 
-// WithDefaults returns a copy of DocumentationConfiguration with unset fields set to their OpenAPI defaults.
-func (v DocumentationConfiguration) WithDefaults() DocumentationConfiguration {
+// WithDefaults returns a copy of DocumentationOpenApiConfiguration with unset fields set to their OpenAPI defaults.
+func (v DocumentationOpenApiConfiguration) WithDefaults() DocumentationOpenApiConfiguration {
 	if v.Swagger != nil {
 		withDefaults := v.Swagger.WithDefaults()
 		v.Swagger = &withDefaults
@@ -5558,9 +5578,9 @@ func (v DocumentationConfiguration) WithDefaults() DocumentationConfiguration {
 	return v
 }
 
-// DocumentationConfigurationViewer The viewer that renders the page. It can change on an existing page. A `REDOC` page stores
+// DocumentationOpenApiConfigurationViewer The viewer that renders the page. It can change on an existing page. A `REDOC` page stores
 // only `tryItURL` and accepts no `swagger` block.
-type DocumentationConfigurationViewer string
+type DocumentationOpenApiConfigurationViewer string
 
 // DocumentationSpec Specification of a Documentation page.
 // Can be attached to either a portal or an API (determined by the endpoint used).
@@ -5574,11 +5594,8 @@ type Documentation struct {
 	// a new one replaces any existing homepage for that portal.
 	Area *DocumentationArea `drift:"ignore-remote-default:TOP_NAVBAR" json:"area,omitempty"`
 
-	// Configuration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
-	// Left out, the page keeps the configuration it has, and a new page uses `REDOC`. Removing the
-	// block therefore does not restore the defaults: declare it to set them.
-	// Declared, it replaces the whole configuration of the page: a setting left out takes its default.
-	// A read always returns the configuration of an `OPENAPI` page, with every setting.
+	// Configuration How the next-gen portal renders the page, with one block per type of page. A block is rejected
+	// on a page of another type.
 	Configuration *DocumentationConfiguration `drift:"ignore-remote-default" json:"configuration,omitempty"`
 
 	// Content The content of the documentation page
@@ -5635,11 +5652,8 @@ type DocumentationState struct {
 	// a new one replaces any existing homepage for that portal.
 	Area *DocumentationArea `drift:"ignore-remote-default:TOP_NAVBAR" json:"area,omitempty"`
 
-	// Configuration How the next-gen portal renders an `OPENAPI` page. Rejected on any other type of page.
-	// Left out, the page keeps the configuration it has, and a new page uses `REDOC`. Removing the
-	// block therefore does not restore the defaults: declare it to set them.
-	// Declared, it replaces the whole configuration of the page: a setting left out takes its default.
-	// A read always returns the configuration of an `OPENAPI` page, with every setting.
+	// Configuration How the next-gen portal renders the page, with one block per type of page. A block is rejected
+	// on a page of another type.
 	Configuration *DocumentationConfiguration `drift:"ignore-remote-default" json:"configuration,omitempty"`
 
 	// Content The content of the documentation page

@@ -22,9 +22,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDocumentationConfiguration_WithDefaultsFillsEverySetting(t *testing.T) {
-	configuration := DocumentationConfiguration{
-		Viewer:  DocumentationConfigurationViewerSWAGGER,
+func TestDocumentationOpenApiConfiguration_WithDefaultsFillsEverySetting(t *testing.T) {
+	configuration := DocumentationOpenApiConfiguration{
+		Viewer:  DocumentationOpenApiConfigurationViewerSWAGGER,
 		Swagger: &DocumentationSwaggerConfiguration{},
 	}
 
@@ -53,9 +53,9 @@ func TestDocumentationConfiguration_WithDefaultsFillsEverySetting(t *testing.T) 
 }
 
 // A setting declared with its zero value is not an unset one: 0 tags must not become -1, no limit.
-func TestDocumentationConfiguration_WithDefaultsKeepsWhatIsSet(t *testing.T) {
-	configuration := DocumentationConfiguration{
-		Viewer:   DocumentationConfigurationViewerSWAGGER,
+func TestDocumentationOpenApiConfiguration_WithDefaultsKeepsWhatIsSet(t *testing.T) {
+	configuration := DocumentationOpenApiConfiguration{
+		Viewer:   DocumentationOpenApiConfigurationViewerSWAGGER,
 		TryItURL: new("https://api.example.com"),
 		Swagger: &DocumentationSwaggerConfiguration{
 			TryIt:            new(true),
@@ -81,8 +81,8 @@ func TestDocumentationConfiguration_WithDefaultsKeepsWhatIsSet(t *testing.T) {
 }
 
 // APIM refuses a swagger block with the REDOC viewer.
-func TestDocumentationConfiguration_WithDefaultsAddsNoSwaggerBlock(t *testing.T) {
-	configuration := DocumentationConfiguration{Viewer: DocumentationConfigurationViewerREDOC}
+func TestDocumentationOpenApiConfiguration_WithDefaultsAddsNoSwaggerBlock(t *testing.T) {
+	configuration := DocumentationOpenApiConfiguration{Viewer: DocumentationOpenApiConfigurationViewerREDOC}
 
 	got, err := json.Marshal(configuration.WithDefaults())
 
@@ -91,8 +91,8 @@ func TestDocumentationConfiguration_WithDefaultsAddsNoSwaggerBlock(t *testing.T)
 }
 
 // The Swagger settings get their defaults only in a block that is set: a caller that wants them all sets an empty one.
-func TestDocumentationConfiguration_WithDefaultsLeavesAnUnsetSwaggerBlockUnset(t *testing.T) {
-	configuration := DocumentationConfiguration{Viewer: DocumentationConfigurationViewerSWAGGER}
+func TestDocumentationOpenApiConfiguration_WithDefaultsLeavesAnUnsetSwaggerBlockUnset(t *testing.T) {
+	configuration := DocumentationOpenApiConfiguration{Viewer: DocumentationOpenApiConfigurationViewerSWAGGER}
 
 	got, err := json.Marshal(configuration.WithDefaults())
 
@@ -100,9 +100,9 @@ func TestDocumentationConfiguration_WithDefaultsLeavesAnUnsetSwaggerBlockUnset(t
 	assert.JSONEq(t, `{"viewer": "SWAGGER", "tryItURL": ""}`, string(got))
 }
 
-func TestDocumentationConfiguration_WithDefaultsDoesNotChangeTheOriginal(t *testing.T) {
-	configuration := DocumentationConfiguration{
-		Viewer:  DocumentationConfigurationViewerSWAGGER,
+func TestDocumentationOpenApiConfiguration_WithDefaultsDoesNotChangeTheOriginal(t *testing.T) {
+	configuration := DocumentationOpenApiConfiguration{
+		Viewer:  DocumentationOpenApiConfigurationViewerSWAGGER,
 		Swagger: &DocumentationSwaggerConfiguration{},
 	}
 
@@ -113,7 +113,27 @@ func TestDocumentationConfiguration_WithDefaultsDoesNotChangeTheOriginal(t *test
 	assert.Nil(t, configuration.TryItURL)
 }
 
-// APIM keeps the stored configuration only when the key is absent: null or an empty object would not do.
+// WithDefaults() reaches the block of the page's type, so a declared block is sent with every setting.
+func TestDocumentationConfiguration_WithDefaultsReachesTheOpenApiBlock(t *testing.T) {
+	configuration := DocumentationConfiguration{
+		Openapi: &DocumentationOpenApiConfiguration{Viewer: DocumentationOpenApiConfigurationViewerREDOC},
+	}
+
+	got, err := json.Marshal(configuration.WithDefaults())
+
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"openapi": {"viewer": "REDOC", "tryItURL": ""}}`, string(got))
+}
+
+// APIM refuses the openapi block on a page of another type: WithDefaults() must not add one.
+func TestDocumentationConfiguration_WithDefaultsAddsNoBlock(t *testing.T) {
+	got, err := json.Marshal(DocumentationConfiguration{}.WithDefaults())
+
+	require.NoError(t, err)
+	assert.JSONEq(t, `{}`, string(got))
+}
+
+// An unset configuration is left out of the request, which keeps the stored one in APIM: null would not do.
 func TestDocumentation_OmitsAnUnsetConfiguration(t *testing.T) {
 	page := Documentation{Hrid: "petstore", Name: "Petstore", Type: "OPENAPI", Content: "openapi: 3.0.3"}
 	require.Nil(t, page.Configuration)
@@ -132,11 +152,11 @@ func TestDocumentation_OmitsAnUnsetConfiguration(t *testing.T) {
 
 // GKO compares Spec() with the manifest: without the configuration, it would never see a drift.
 func TestDocumentationState_SpecKeepsTheConfiguration(t *testing.T) {
-	state := DocumentationState{Configuration: &DocumentationConfiguration{
-		Viewer:   DocumentationConfigurationViewerSWAGGER,
+	state := DocumentationState{Configuration: &DocumentationConfiguration{Openapi: &DocumentationOpenApiConfiguration{
+		Viewer:   DocumentationOpenApiConfigurationViewerSWAGGER,
 		TryItURL: new("https://api.example.com"),
 		Swagger:  &DocumentationSwaggerConfiguration{TryIt: new(true)},
-	}}
+	}}}
 
 	require.NotNil(t, state.Spec().Configuration)
 	assert.Equal(t, state.Configuration, state.Spec().Configuration)

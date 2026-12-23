@@ -222,10 +222,10 @@ It behaves like APIM:
   header) and `ignoreGroups` are accepted and ignored: an hrid is always an hrid.
 - **Polymorphic fields** (listeners, selectors, the AIM discriminated objects) are stored as unstructured maps, so
   every variant field is kept but no defaults are applied inside them.
-- **Documentation `configuration`** of an `OPENAPI` page is resolved as APIM does: the declared one with the defaults
-  of what it leaves out, every Swagger setting included for `SWAGGER`; without one, the stored one, or `REDOC` on a new
-  page. APIM's rules on its values are not checked, and a page of another type keeps the one it was sent, where APIM
-  refuses it.
+- **Documentation `configuration.openapi`** of an `OPENAPI` page is resolved as APIM does: the declared block with the
+  defaults of what it leaves out, every Swagger setting included for `SWAGGER`; without one (`configuration` left out,
+  or `{}`), the stored block, or `REDOC` on a new page. APIM's rules on its values are not checked, and a page of
+  another type keeps the configuration it was sent, where APIM refuses a block.
 - **AuthZ deletes** of a PDP gateway, an entity or a policy answer `?dryRun=true` with the stored state and delete
   nothing. The mock derives none of the read-only fields AuthZ fills in (`routingScope`, `wellKnownPath`,
   `policyStatus`), cascades no entity delete, and refuses no delete with a `409` or `413`.

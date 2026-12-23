@@ -474,11 +474,18 @@ func TestUpsertDocumentationSDK_OmittedConfigurationKeepsTheStoredOne(t *testing
 }
 
 // As APIM does, an OPENAPI page without a configuration and nothing to keep gets Redoc, and SWAGGER without a swagger
-// block gets every Swagger setting at its default. The configuration a page of another type was sent is not kept when it
-// becomes an OPENAPI page. A page of another type gets none.
+// block gets every Swagger setting at its default. An empty configuration keeps the stored openapi block, as one left
+// out does. The configuration a page of another type was sent is not kept when it becomes an OPENAPI page. A page of
+// another type gets none, even one that was an OPENAPI page.
 func TestUpsertDocumentationSDK_ResolvesTheConfiguration(t *testing.T) {
-	redoc := &sdk.DocumentationConfiguration{Viewer: sdk.DocumentationConfigurationViewerREDOC, TryItURL: new("")}
+	redoc := &sdk.DocumentationConfiguration{Openapi: &sdk.DocumentationOpenApiConfiguration{
+		Viewer: sdk.DocumentationOpenApiConfigurationViewerREDOC, TryItURL: new(""),
+	}}
+	storedConfiguration := openAPIDocumentation(t).Configuration.WithDefaults()
 	everyDefault := sdk.DocumentationSwaggerConfiguration{}.WithDefaults()
+	asIs := func(page sdk.Documentation) sdk.Documentation {
+		return page
+	}
 	withoutConfiguration := func(page sdk.Documentation) sdk.Documentation {
 		page.Configuration = nil
 		return page
@@ -494,17 +501,24 @@ func TestUpsertDocumentationSDK_ResolvesTheConfiguration(t *testing.T) {
 	}{
 		{"omitted on a new page", nil, withoutConfiguration, redoc},
 		{"SWAGGER without a swagger block", nil, func(page sdk.Documentation) sdk.Documentation {
-			page.Configuration = &sdk.DocumentationConfiguration{Viewer: sdk.DocumentationConfigurationViewerSWAGGER}
+			page.Configuration = &sdk.DocumentationConfiguration{Openapi: &sdk.DocumentationOpenApiConfiguration{
+				Viewer: sdk.DocumentationOpenApiConfigurationViewerSWAGGER,
+			}}
 			return page
-		}, &sdk.DocumentationConfiguration{
-			Viewer: sdk.DocumentationConfigurationViewerSWAGGER, TryItURL: new(""), Swagger: &everyDefault,
-		}},
+		}, &sdk.DocumentationConfiguration{Openapi: &sdk.DocumentationOpenApiConfiguration{
+			Viewer: sdk.DocumentationOpenApiConfigurationViewerSWAGGER, TryItURL: new(""), Swagger: &everyDefault,
+		}}},
+		{"an empty configuration on a page with one stored", asIs, func(page sdk.Documentation) sdk.Documentation {
+			page.Configuration = &sdk.DocumentationConfiguration{}
+			return page
+		}, &storedConfiguration},
 		{"omitted on a page that becomes OPENAPI", func(page sdk.Documentation) sdk.Documentation {
 			stored := markdown(page)
 			stored.Configuration = page.Configuration
 			return stored
 		}, withoutConfiguration, redoc},
 		{"a page that is not OPENAPI", nil, markdown, nil},
+		{"a page that becomes Markdown", asIs, markdown, nil},
 	}
 	for _, endpoint := range documentationEndpoints {
 		for _, tt := range tests {
@@ -529,11 +543,11 @@ func openAPIDocumentation(t *testing.T) sdk.Documentation {
 	page := as[sdk.Documentation](t, documentationBody("petstore"))
 	page.Type = "OPENAPI"
 	page.Content = "openapi: 3.0.3"
-	page.Configuration = &sdk.DocumentationConfiguration{
-		Viewer:   sdk.DocumentationConfigurationViewerSWAGGER,
+	page.Configuration = &sdk.DocumentationConfiguration{Openapi: &sdk.DocumentationOpenApiConfiguration{
+		Viewer:   sdk.DocumentationOpenApiConfigurationViewerSWAGGER,
 		TryItURL: new("https://api.example.com"),
 		Swagger:  &sdk.DocumentationSwaggerConfiguration{TryIt: new(true)},
-	}
+	}}
 	return page
 }
 
