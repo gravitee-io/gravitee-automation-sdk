@@ -139,6 +139,12 @@ actions:
     update:
       x-go-type-name: AuthzPolicyType
       x-enum-varnames: [AuthzPolicyTypeMCP, AuthzPolicyTypeAGENT, AuthzPolicyTypeMODEL, AuthzPolicyTypeAPI, AuthzPolicyTypeCUSTOM]
+  # Without its own names, it would generate sdk.None, sdk.List and sdk.Full. x-enum-varnames maps by position:
+  # TestDocExpansionValues pins each name to its value.
+  - target: $.components.schemas.DocumentationSwaggerConfiguration.properties.docExpansion
+    update:
+      x-go-type-name: DocExpansion
+      x-enum-varnames: [DocExpansionNone, DocExpansionList, DocExpansionFull]
 
   # Dates stay RFC 3339 strings, as GKO compares them (rfc3339 drift tag); format is kept for OAS validation.
   - target: $.components.schemas.*.properties[?(@.format == "date-time")]
