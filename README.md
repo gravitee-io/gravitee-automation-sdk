@@ -176,6 +176,8 @@ tag. To move one:
    its `OneOf*` struct in `pkg/sdk/oneof.go`, with a round-trip test. Decoding an unknown `type` fails, so a missing
    variant breaks every resource that uses it. The AIM discriminators have no `oneOf` upstream: the overlay moves
    their fields to a `*Base*` schema and declares the `oneOf` of their variants, as core APIM does.
+   `TestOneOf_EveryDiscriminatorValueHasAVariant` fails on a variant the spec has and the struct lacks; a new `OneOf*`
+   type goes in its table too.
 3. Check new properties against `overlays/drift.yaml`: the generic rules tag `readOnly` properties and the
    `writeOnly` ones of variants (`allOf` branches); any other property may need a tag of its own. Targets use
    `['a','b']` unions: if APIM renames one property of a union, its tag is dropped without an error.

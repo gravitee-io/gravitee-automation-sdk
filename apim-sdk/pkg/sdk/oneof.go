@@ -30,6 +30,7 @@ type OneOfListener struct {
 	Tcp          *TcpListener          `oneof:"TCP" json:"tcp,omitempty"`
 	Subscription *SubscriptionListener `oneof:"SUBSCRIPTION" json:"subscription,omitempty"`
 	Kafka        *KafkaListener        `oneof:"KAFKA" json:"kafka,omitempty"`
+	Mqtt         *MqttListener         `oneof:"MQTT" json:"mqtt,omitempty"`
 }
 
 func (o OneOfListener) MarshalJSON() ([]byte, error)     { return marshalOneOf(o) }
