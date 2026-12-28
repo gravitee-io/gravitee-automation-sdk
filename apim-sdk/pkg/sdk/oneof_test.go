@@ -16,10 +16,16 @@ package sdk
 
 import (
 	"encoding/json"
+	"maps"
+	"os"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 )
 
 func TestOneOf_RoundTrip(t *testing.T) {
@@ -34,6 +40,12 @@ func TestOneOf_RoundTrip(t *testing.T) {
 			wire:    `{"type":"KAFKA","host":"kafka.local","port":9092}`,
 			value:   &OneOfListener{},
 			variant: func(v any) any { return v.(*OneOfListener).Kafka },
+		},
+		{
+			name:    "MQTT listener",
+			wire:    `{"type":"MQTT","host":"broker"}`,
+			value:   &OneOfListener{},
+			variant: func(v any) any { return v.(*OneOfListener).Mqtt },
 		},
 		{
 			name:    "selector",
@@ -86,6 +98,63 @@ func TestOneOf_RoundTrip(t *testing.T) {
 			out, err := json.Marshal(tt.value)
 			require.NoError(t, err)
 			assert.JSONEq(t, tt.wire, string(out))
+		})
+	}
+}
+
+// A spec sync that adds a variant to a polymorphic type fails here until its OneOf struct gets the field: without it, a
+// read of the new variant fails with an unknown type.
+func TestOneOf_EveryDiscriminatorValueHasAVariant(t *testing.T) {
+	// One entry per x-go-type: OneOf<Name> in overlays/oneof.yaml.
+	oneOfs := map[string]any{
+		"Listener":                    OneOfListener{},
+		"Selector":                    OneOfSelector{},
+		"AimCatalogMcpServerAuth":     OneOfAimCatalogMcpServerAuth{},
+		"AimMcpProxyUpstreamAuth":     OneOfAimMcpProxyUpstreamAuth{},
+		"AimMcpProxyPlanSecurity":     OneOfAimMcpProxyPlanSecurity{},
+		"AimMcpProxyFlowSelector":     OneOfAimMcpProxyFlowSelector{},
+		"AimMcpProxyIdentityProvider": OneOfAimMcpProxyIdentityProvider{},
+	}
+
+	raw, err := os.ReadFile("../../overlays/oneof.yaml")
+	require.NoError(t, err)
+	var overlay struct {
+		Actions []struct {
+			Target string         `yaml:"target"`
+			Update map[string]any `yaml:"update"`
+		} `yaml:"actions"`
+	}
+	require.NoError(t, yaml.Unmarshal(raw, &overlay))
+	var overlaid []string
+	for _, action := range overlay.Actions {
+		if goType, _ := action.Update["x-go-type"].(string); strings.HasPrefix(goType, "OneOf") {
+			overlaid = append(overlaid, strings.TrimPrefix(action.Target, "$.components.schemas."))
+		}
+	}
+	assert.ElementsMatch(t, overlaid, slices.Collect(maps.Keys(oneOfs)), "the OneOf types of overlays/oneof.yaml")
+
+	raw, err = os.ReadFile("../../openapi/openapi.yaml")
+	require.NoError(t, err)
+	var spec struct {
+		Components struct {
+			Schemas map[string]struct {
+				Discriminator struct {
+					Mapping map[string]string `yaml:"mapping"`
+				} `yaml:"discriminator"`
+			} `yaml:"schemas"`
+		} `yaml:"components"`
+	}
+	require.NoError(t, yaml.Unmarshal(raw, &spec))
+	for schema, oneOf := range oneOfs {
+		t.Run(schema, func(t *testing.T) {
+			mapping := spec.Components.Schemas[schema].Discriminator.Mapping
+			require.NotEmpty(t, mapping, "%s has no discriminator mapping", schema)
+			typ := reflect.TypeOf(oneOf)
+			var variants []string
+			for field := range typ.Fields() {
+				variants = append(variants, field.Tag.Get("oneof"))
+			}
+			assert.ElementsMatch(t, slices.Collect(maps.Keys(mapping)), variants)
 		})
 	}
 }

@@ -68,7 +68,7 @@ actions:
     update:
       x-oapi-codegen-extra-tags:
         drift: ignore-remote-default:STARTS_WITH
-  - target: $.components.schemas.FlowV4.properties['selectors','request','response','subscribe','publish','entrypointConnect','interact']
+  - target: $.components.schemas.FlowV4.properties['selectors','request','response','subscribe','publish','entrypointConnect','authenticatedConnect','interact']
     update:
       x-oapi-codegen-extra-tags:
         drift: empty-is-nil

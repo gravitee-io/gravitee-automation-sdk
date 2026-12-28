@@ -131,6 +131,22 @@ func TestDriftTags_SharedPolicyGroup(t *testing.T) {
 	})
 }
 
+// APIM answers an empty list for every phase of a v4 flow, declared or not: each phase a sync adds needs the tag too.
+func TestDriftTags_FlowPhasesEmptyIsNil(t *testing.T) {
+	typ := reflect.TypeFor[FlowV4]()
+	phases := 0
+	for field := range typ.Fields() {
+		if field.Type != reflect.TypeFor[[]StepV4]() {
+			continue
+		}
+		phases++
+		t.Run(field.Name, func(t *testing.T) {
+			assert.Equal(t, "empty-is-nil", field.Tag.Get("drift"))
+		})
+	}
+	require.Positive(t, phases, "FlowV4 has no []StepV4 phase")
+}
+
 type driftTag struct {
 	value any
 	field string

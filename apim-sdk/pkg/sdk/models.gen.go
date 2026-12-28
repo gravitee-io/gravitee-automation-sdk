@@ -1415,6 +1415,7 @@ func (e LifecycleState) Valid() bool {
 const (
 	ListenerTypeHTTP         ListenerType = "HTTP"
 	ListenerTypeKAFKA        ListenerType = "KAFKA"
+	ListenerTypeMQTT         ListenerType = "MQTT"
 	ListenerTypeSUBSCRIPTION ListenerType = "SUBSCRIPTION"
 	ListenerTypeTCP          ListenerType = "TCP"
 )
@@ -1425,6 +1426,8 @@ func (e ListenerType) Valid() bool {
 	case ListenerTypeHTTP:
 		return true
 	case ListenerTypeKAFKA:
+		return true
+	case ListenerTypeMQTT:
 		return true
 	case ListenerTypeSUBSCRIPTION:
 		return true
@@ -6173,6 +6176,9 @@ type FlowPhase string
 
 // FlowV4 API or PLan Flow
 type FlowV4 struct {
+	// AuthenticatedConnect Authenticated Connect flow steps used for NATIVE MQTT APIs, run once the client is authenticated by the plan security
+	AuthenticatedConnect []StepV4 `drift:"empty-is-nil" json:"authenticatedConnect,omitempty"`
+
 	// Enabled Is the flow enabled.
 	Enabled bool `json:"enabled"`
 
@@ -6863,6 +6869,35 @@ func (v Metadata) WithDefaults() Metadata {
 //
 // Examples: STRING
 type MetadataFormat string
+
+// MqttListener MQTT listener
+type MqttListener struct {
+	// Entrypoints A list of possible entrypoint of the same type.
+	Entrypoints []Entrypoint `json:"entrypoints,omitempty"`
+
+	// Host The host prefix the gateway MQTT server routes on, matched against the TLS SNI. The client connects to {host}.{domain} on the port of the gateway MQTT server.
+	Host string `json:"host"`
+
+	// Servers Restrict the API to a given "server id", when the gateway runs in multiple servers mode (several ports per protocol).
+	Servers []string `json:"servers,omitempty"`
+
+	// Type Listener type.
+	//
+	// Examples: HTTP
+	Type ListenerType `json:"type"`
+}
+
+// WithDefaults returns a copy of MqttListener with unset fields set to their OpenAPI defaults.
+func (v MqttListener) WithDefaults() MqttListener {
+	if v.Entrypoints != nil {
+		items := make([]Entrypoint, len(v.Entrypoints))
+		for i, item := range v.Entrypoints {
+			items[i] = item.WithDefaults()
+		}
+		v.Entrypoints = items
+	}
+	return v
+}
 
 // NavigationPath A path entry in an API navigation hierarchy.
 type NavigationPath struct {
