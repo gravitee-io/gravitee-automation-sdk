@@ -25,6 +25,13 @@ type StatusCoder interface {
 	StatusCode() int
 }
 
+// BodyResponse is any oapi-codegen response: its HTTP status and raw body. With Payload, it lets callers handle
+// every operation's response through one code path.
+type BodyResponse interface {
+	StatusCoder
+	GetBody() []byte
+}
+
 // IsNetworkError reports whether err is non-nil. The status coder is ignored.
 func IsNetworkError(_ StatusCoder, err error) bool {
 	return err != nil

@@ -15,6 +15,7 @@
 package server
 
 import (
+	"context"
 	"encoding/base64"
 	"io"
 	"net/http"
@@ -22,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/gravitee-io/gravitee-automation-sdk/common/pkg/auth"
+	"github.com/gravitee-io/gravitee-automation-sdk/common/pkg/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -125,4 +127,17 @@ func TestAuth_NoAuthConfig_OpenAccess(t *testing.T) {
 	resp := httpGet(t, collectionURL(srv, "/apis"), "test")
 	defer resp.Body.Close()
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
+}
+
+func TestSDKProbe(t *testing.T) {
+	srv := createAPIMServerWithAuth(t)
+
+	t.Run("accepted token", func(t *testing.T) {
+		assert.NoError(t, newTestClient(t, srv, "", "", "admin-token").Probe(context.Background()))
+	})
+	t.Run("unknown token", func(t *testing.T) {
+		var httpErr errors.HttpError
+		require.ErrorAs(t, newTestClient(t, srv, "", "", "wrong-token").Probe(context.Background()), &httpErr)
+		assert.Equal(t, http.StatusUnauthorized, httpErr.Status)
+	})
 }

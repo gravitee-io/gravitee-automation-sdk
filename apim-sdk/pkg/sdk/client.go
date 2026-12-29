@@ -15,6 +15,7 @@
 package sdk
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strings"
@@ -74,4 +75,27 @@ func (c *APIMClient) WithHTTPClient(httpClient *http.Client) (*APIMClient, error
 		return nil, err
 	}
 	return &APIMClient{ClientWithResponsesInterface: client, server: c.server, editor: c.editor}, nil
+}
+
+// probeHrid names a Group nobody should create: Probe only needs APIM to look it up.
+var probeHrid = "gravitee-automation-sdk-probe"
+
+// Probe checks that BaseURL serves the APIM Automation API, and that APIM accepts the credentials, org and env.
+// The API has no list or environment endpoint, so it looks up a Group: found, or "HRID not found", both mean
+// access is granted. Any other answer is returned as an errors.HttpError: 401 for bad credentials, 400 for an
+// unknown org or env, a 404 that does not name the HRID when BaseURL is not the Automation API.
+func (c *APIMClient) Probe(ctx context.Context) error {
+	resp, err := c.GetGroupWithResponse(ctx, probeHrid, nil)
+	if err != nil {
+		return errors.NewClientError(err)
+	}
+	if resp.StatusCode() == http.StatusOK || isProbeHridNotFound(resp) {
+		return nil
+	}
+	return errors.HttpError{Status: resp.StatusCode(), Body: string(resp.Body)}
+}
+
+// isProbeHridNotFound tells a missing probe Group apart from other 404s, such as a wrong BaseURL.
+func isProbeHridNotFound(resp *GetGroupResponse) bool {
+	return resp.JSON404 != nil && resp.JSON404.Message != nil && strings.Contains(*resp.JSON404.Message, probeHrid)
 }
