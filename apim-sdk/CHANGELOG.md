@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-sdk/v0.6.0...apim-sdk/v0.7.0) (2026-12-29)
+
+
+### Features
+
+* **apim-sdk:** carry the viewer configuration of a documentation page (EXT-234) ([e24895c](https://github.com/gravitee-io/gravitee-automation-sdk/commit/e24895cca289322923d0183067696a31d4e7aa43))
+* **apim-sdk:** sync the native MQTT listener of APIM master (ESM-556) ([0e0d554](https://github.com/gravitee-io/gravitee-automation-sdk/commit/0e0d554a637a91d0ef02aa37137592c06692ec15))
+
 ## [0.6.0](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-sdk/v0.5.0...apim-sdk/v0.6.0) (2026-12-17)
 
 
