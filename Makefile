@@ -9,7 +9,8 @@ AM_OAS_BRANCH ?= master
 AM_OAS_URL := repos/gravitee-io/gravitee-access-management/contents/docs/automation/openapi.yaml?ref=$(AM_OAS_BRANCH)
 AM_OAS_FILE := am-sdk/openapi/openapi.yaml
 
-# The APIM branch (master, 4.14.x) whose head the APIM SDK is generated from: see hack/scripts/sync-apim-oas.sh.
+# The released APIM version (4.14.10) or the APIM branch (master, 4.14.x) the APIM SDK is generated from: see
+# hack/scripts/sync-apim-oas.sh.
 APIM_REF ?= master
 APIM_OAS_DIR := apim-sdk/openapi
 

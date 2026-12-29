@@ -27,8 +27,9 @@ make tools
 # Every OAS is read through the GitHub API, so every sync and check target needs a gh login (or GH_TOKEN) with access
 # to the source repos, some of them private (gravitee-access-management, the gamma modules)
 
-# Write the AM Automation OAS (AM_OAS_BRANCH, default master) and the APIM one at the head of the APIM branch APIM_REF
-# (default master), with the Gamma module fragments its distribution pom pins (hack/scripts/sync-apim-oas.sh)
+# Write the AM Automation OAS (AM_OAS_BRANCH, default master) and the APIM one at APIM_REF (default master): a released
+# version is the document the API docs site published, a branch is merged from its head with the Gamma module fragments
+# its distribution pom pins (hack/scripts/sync-apim-oas.sh)
 make sync-oas
 
 # Fail if the committed AM or APIM OAS differs from AM_OAS_BRANCH / APIM_REF. CI runs it in CircleCI
@@ -94,7 +95,7 @@ A Go workspace with five modules:
 
 ## 3. Code Generation Pipeline
 
-AM code comes from the OpenAPI spec at `am-sdk/openapi/openapi.yaml`, APIM code from `apim-sdk/openapi/openapi.yaml`. The APIM spec is written by `make sync-oas` (`hack/scripts/sync-apim-oas.sh`) and committed with its sources: `common/cmd/mergespec` merges `apim-sdk/openapi/sources/apim.yaml`, the core spec at the head of the APIM branch `APIM_REF`, with one `sources/<module>.yaml` per Gamma module fragment its `gravitee-apim-distribution/pom.xml` pins. Generation is driven by `//go:generate` directives in `generate.go` files and involves two steps:
+AM code comes from the OpenAPI spec at `am-sdk/openapi/openapi.yaml`, APIM code from `apim-sdk/openapi/openapi.yaml`. The APIM spec is written by `make sync-oas` at `APIM_REF` (`hack/scripts/sync-apim-oas.sh`) and committed. At a released version it is the document the API docs site published, merged by APIM, as it is. At a branch, `common/cmd/mergespec` merges `apim-sdk/openapi/sources/apim.yaml`, the core spec at the branch head, with one `sources/<module>.yaml` per Gamma module fragment its `gravitee-apim-distribution/pom.xml` pins; the sources are committed with it. Generation is driven by `//go:generate` directives in `generate.go` files and involves two steps:
 
 1. **Overlay merge** — `common/cmd/mergeoverlay` is a CLI tool that merges multiple YAML overlay files into one. Overlays rename models (strip `Automation` prefix via `x-go-type-name`), standardize operationIds (`get`, `list`, `upsert`, `delete`), and (for SDK clients) rewrite paths to bake `orgId`/`envId` into the server URL.
 2. **oapi-codegen** — Generates typed Go clients or strict servers from the overlaid spec. Configs live under `<module>/gen/` so package directories only hold Go files (the SDK uses `am-sdk/gen/models.cfg.yaml` → `models.gen.go` and `am-sdk/gen/client.cfg.yaml` → `client.gen.go`; the mock server uses `am-mock-server/gen/server/cfg.yaml`). The experimental CRD package keeps its config and overlay in place. Paths inside a config are relative to the package directory, where `go generate` runs.
