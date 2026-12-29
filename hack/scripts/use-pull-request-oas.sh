@@ -21,13 +21,10 @@
 
 set -euo pipefail
 
-OAS_FILES=(
-  am-sdk/openapi/openapi.yaml
-  apim-sdk/openapi/sources/apim.yaml
-  apim-sdk/openapi/sources/aim.yaml
-  apim-sdk/openapi/sources/authz.yaml
-)
-OAS_VARS=(AM_OAS_BRANCH APIM_OAS_BRANCH AIM_OAS_REF AUTHZ_OAS_REF)
+OAS_FILES=(am-sdk/openapi/openapi.yaml apim-sdk/openapi/openapi.yaml)
+# Holds one source per Gamma module the APIM branch pins, so it is taken whole.
+APIM_OAS_DIR=apim-sdk/openapi
+OAS_VARS=(AM_OAS_BRANCH APIM_REF)
 
 if [[ -z "${PR_REF:-}" ]]; then
   echo "No pull request commit: checking the OAS files of $(git rev-parse --short HEAD)"
@@ -41,15 +38,22 @@ fi
 
 git fetch --quiet --no-tags origin "$PR_REF"
 
-# The checks read and write these paths, so each one must be a regular file, not a symbolic link.
+# The check reads these files, so each one must be a regular file, not a symbolic link.
+tree=$(git ls-tree -r "$PR_REF" -- "${OAS_FILES[@]}" "$APIM_OAS_DIR")
 for file in "${OAS_FILES[@]}"; do
-  mode=$(git ls-tree "$PR_REF" -- "$file" | cut -d' ' -f1)
-  if [[ "$mode" != 100644 ]]; then
-    echo "$file must be a regular file with mode 100644 in $PR_REF, found ${mode:-no file}" >&2
+  if ! grep -q $'\t'"$file\$" <<<"$tree"; then
+    echo "$PR_REF has no $file" >&2
     exit 1
   fi
 done
-git checkout "$PR_REF" -- "${OAS_FILES[@]}"
+if irregular=$(grep -v '^100644 ' <<<"$tree"); then
+  echo "OAS files must be regular files with mode 100644 in $PR_REF, found:" >&2
+  echo "$irregular" >&2
+  exit 1
+fi
+# Removed first: a source the pull request deletes must not stay behind.
+rm -rf "$APIM_OAS_DIR"
+git checkout "$PR_REF" -- "${OAS_FILES[@]}" "$APIM_OAS_DIR"
 
 makefile=$(git show "$PR_REF:Makefile")
 for var in "${OAS_VARS[@]}"; do

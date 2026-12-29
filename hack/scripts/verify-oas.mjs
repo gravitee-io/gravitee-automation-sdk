@@ -26,17 +26,7 @@ const CHECKS = {
   upstream: {
     trigger: "check_oas",
     name: "AM and APIM",
-    done: "am-sdk/openapi/openapi.yaml and apim-sdk/openapi/sources/apim.yaml match AM_OAS_BRANCH and APIM_OAS_BRANCH",
-  },
-  aim: {
-    trigger: "verify_aim_oas",
-    name: "AI Management",
-    done: "apim-sdk/openapi/sources/aim.yaml matches gravitee-gamma-module-aim at AIM_OAS_REF",
-  },
-  authz: {
-    trigger: "verify_authz_oas",
-    name: "Authorization",
-    done: "apim-sdk/openapi/sources/authz.yaml matches gravitee-gamma-module-authz at AUTHZ_OAS_REF",
+    done: "am-sdk/openapi/openapi.yaml and apim-sdk/openapi/openapi.yaml match AM_OAS_BRANCH and APIM_REF",
   },
 };
 
