@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.5.0](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-mock-server/v0.4.2...apim-mock-server/v0.5.0) (2026-12-29)
+
+
+### Features
+
+* **apim-mock-server:** listen on 127.0.0.1 by default, add --host (GKO-3530) ([6a978fb](https://github.com/gravitee-io/gravitee-automation-sdk/commit/6a978fb275a75a8234604cde9da6dc8513a72d01))
+* **apim-sdk:** carry the viewer configuration of a documentation page (EXT-234) ([e24895c](https://github.com/gravitee-io/gravitee-automation-sdk/commit/e24895cca289322923d0183067696a31d4e7aa43))
+* **apim-sdk:** sync the AIM OAS with MCP proxy tags, requireSubscription and filterToolsList (GKO-3506) ([ff3df05](https://github.com/gravitee-io/gravitee-automation-sdk/commit/ff3df0573a5f8cf644371533756d578671ccc324))
+* **apim-sdk:** sync the native MQTT listener of APIM master (ESM-556) ([0e0d554](https://github.com/gravitee-io/gravitee-automation-sdk/commit/0e0d554a637a91d0ef02aa37137592c06692ec15))
+
+
+### Bug Fixes
+
+* **deps:** bump apim-sdk to v0.5.0 ([7dbeea6](https://github.com/gravitee-io/gravitee-automation-sdk/commit/7dbeea67b1e6266a747a1a2704c741074d5c7175))
+
 ## [0.4.2](https://github.com/gravitee-io/gravitee-automation-sdk/compare/apim-mock-server/v0.4.1...apim-mock-server/v0.4.2) (2026-12-02)
 
 
